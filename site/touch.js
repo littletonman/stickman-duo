@@ -5,6 +5,75 @@ export function padActions(x, y) {
   ];
 }
 
+export function preventTouchZoom(doc, viewport, isTouchDevice) {
+  let meta = doc.querySelector('meta[name="viewport"]');
+  const viewportPolicy = meta.content;
+  const root = doc.documentElement;
+  const reset = doc.getElementById('reset-zoom');
+  const field = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+  const zoomed = () => isTouchDevice() && viewport?.scale > 1.01;
+  let lastTap;
+
+  function update() {
+    const show = zoomed();
+    root.classList.toggle('zoomed', show);
+    reset.hidden = !show;
+    if (show) reset.style.transform = `translate(${viewport.offsetLeft}px, ${viewport.offsetTop}px) scale(${1 / viewport.scale})`;
+    else reset.textContent = 'Reset zoom';
+  }
+
+  function resetViewport() {
+    if (!zoomed()) return;
+    const replacement = meta.cloneNode();
+    replacement.content = viewportPolicy;
+    meta.replaceWith(replacement);
+    meta = replacement;
+    update();
+    if (zoomed()) reset.textContent = 'Pinch inward to zoom out';
+  }
+
+  const emptyMatchArea = event => root.classList.contains('touch-match') &&
+    !event.target.closest(`${field}, button:not([data-touch]), a[href]`);
+  const nonPassive = {passive: false};
+  for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
+    doc.addEventListener(type, event => {
+      if (isTouchDevice() && !zoomed()) event.preventDefault();
+    }, nonPassive);
+  }
+  doc.addEventListener('touchmove', event => {
+    lastTap = undefined;
+    if (event.touches.length > 1 && !zoomed()) event.preventDefault();
+  }, nonPassive);
+  doc.addEventListener('touchstart', event => {
+    if (!zoomed() && emptyMatchArea(event)) event.preventDefault();
+  }, nonPassive);
+  doc.addEventListener('touchend', event => {
+    const previous = lastTap;
+    lastTap = undefined;
+    if (!zoomed() && emptyMatchArea(event)) {
+      event.preventDefault();
+      return;
+    }
+    if (event.touches.length || event.changedTouches.length !== 1 ||
+        event.target.closest(`${field}, .touch-battle, #reset-zoom`)) return;
+    const {clientX: x, clientY: y} = event.changedTouches[0];
+    if (previous?.target === event.target && event.timeStamp - previous.time < 300 &&
+        Math.hypot(x - previous.x, y - previous.y) < 24) event.preventDefault();
+    else lastTap = {x, y, target: event.target, time: event.timeStamp};
+  }, nonPassive);
+  doc.addEventListener('touchcancel', () => { lastTap = undefined; });
+  doc.addEventListener('dblclick', event => {
+    if (isTouchDevice() && !event.target.closest(field)) event.preventDefault();
+  });
+  doc.addEventListener('focusout', event => {
+    if (event.target.closest(field)) resetViewport();
+  });
+  reset.addEventListener('click', resetViewport);
+  viewport?.addEventListener('resize', update);
+  viewport?.addEventListener('scroll', update);
+  update();
+}
+
 export function createTouchControls(root, send) {
   const pad = root.querySelector('.direction-pad');
   const buttons = [...root.querySelectorAll('[data-touch]')];

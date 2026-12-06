@@ -5,7 +5,7 @@ import { OnlineRoom, modeCopy, packSnapshot, randomCode } from './online.js';
 import { ROOM_CODE, decodeLoadout, encodeLoadout, keyBit, mergeRemoteKeys } from './online-protocol.js';
 import { DEFAULT_ARENA } from './arenas.js';
 import { createArenaPicker, createLoadoutPicker, navigatePicker } from './picker.js';
-import { createTouchControls } from './touch.js';
+import { createTouchControls, preventTouchZoom } from './touch.js';
 
 const $ = id => document.getElementById(id);
 const loadouts = [
@@ -138,6 +138,7 @@ const resetTouch = createTouchControls(touchControls, (action, down) => {
 function updateTouch() {
   const on = touchDevice && Boolean(game) && networked();
   document.documentElement.classList.toggle('touch-device', touchDevice);
+  document.documentElement.classList.toggle('touch-match', on);
   $('battle').classList.toggle('touch-battle', on);
   touchControls.hidden = !on;
   $('touch-toolbar').hidden = !on;
@@ -148,9 +149,7 @@ document.addEventListener('pointerdown', event => {
   touchDevice = true;
   updateTouch();
 }, {capture: true});
-for (const type of ['gesturestart', 'gesturechange']) document.addEventListener(type, event => {
-  if (!touchControls.hidden) event.preventDefault();
-}, {passive: false});
+preventTouchZoom(document, window.visualViewport, () => touchDevice);
 
 function clearInput() {
   resetTouch();
