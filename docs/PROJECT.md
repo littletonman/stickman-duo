@@ -20,7 +20,7 @@ Two kids sharing a laptop should be able to start a colorful, silly fighting gam
 - The compact controls avoid the number pad. Laptop key rollover is a hardware limit; this game never assumes an individual keyboard supports every three- or four-key combination.
 - All game assets are local. A service worker precaches the game on HTTPS or localhost; the manifest lets compatible browsers install it. The source can also be served as-is from `site/`.
 - Use stylized effects and a foam Pop Pistol. Losing a round is a cartoon knockout, not a graphic injury.
-- Scale the arena to the available laptop viewport while maintaining its 2:1 aspect ratio. Touch devices show a physical-keyboard notice rather than touch controls.
+- Scale the arena to the available viewport while maintaining its 2:1 aspect ratio. Touch devices open to online play and show multitouch controls in battle. Landscape separates thumb controls from the arena; portrait shows a rotation hint. Same-device local play still uses a keyboard.
 - Cloudflare's `stickman-duo` Worker serves `dist/` and routes `/api/room/:code` to one SQLite-backed, WebSocket-hibernating Durable Object per room. The relay stores seats and readiness; the creator's browser owns the match simulation. The second browser sends key edges and interpolates positions between roughly 24 snapshots per second. Hosts are trusted; there are no ranked games or public matchmaking.
 - Active tabs can reconnect to a reserved seat for 30 seconds. Refreshes return the room to its lobby because the browser's live state is no longer available. The service worker never handles `/api/` requests.
 - Releases can use `npm run deploy` with an authenticated Wrangler account. The `_headers` rule keeps the service worker revalidatable.

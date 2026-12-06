@@ -5,6 +5,7 @@ import { OnlineRoom, modeCopy, packSnapshot, randomCode } from './online.js';
 import { ROOM_CODE, decodeLoadout, encodeLoadout, keyBit, mergeRemoteKeys } from './online-protocol.js';
 import { DEFAULT_ARENA } from './arenas.js';
 import { createArenaPicker, createLoadoutPicker, navigatePicker } from './picker.js';
+import { createTouchControls } from './touch.js';
 
 const $ = id => document.getElementById(id);
 const loadouts = [
@@ -101,8 +102,55 @@ let roundLabel = '';
 let online, nextSnapshot = 0, lastPhase, sounds = [];
 const networked = () => Boolean(online?.activeMatch);
 const guest = () => networked() && online.state?.slot === 1;
+const touchControls = $('touch-controls');
+const coarse = matchMedia('(pointer: coarse)');
+let touchDevice = coarse.matches;
+const localSources = new Map();
 
-function clearInput() { for (const keys of Object.values(input)) keys.clear(); }
+function applyControl(code, down, source) {
+  let sources = localSources.get(code);
+  if (down) {
+    if (!sources) localSources.set(code, sources = new Set());
+    if (sources.has(source)) return;
+    sources.add(source);
+    if (sources.size > 1) return;
+  } else {
+    if (!sources?.delete(source) || sources.size) return;
+    localSources.delete(code);
+  }
+  if (guest()) return online.key(code, down);
+  if (down) {
+    input.held.add(code);
+    input.pressed.add(code);
+  } else if (input.held.delete(code)) input.released.add(code);
+}
+
+const canControl = () => game && !paused && game.phase !== 'over' && (!networked() || online.bothConnected);
+const resetTouch = createTouchControls(touchControls, (action, down) => {
+  if (!down || (canControl() && $('overlay').hidden)) applyControl(CONTROLS[0][action], down, 'touch');
+});
+
+function updateTouch() {
+  const on = touchDevice && Boolean(game) && networked();
+  document.documentElement.classList.toggle('touch-device', touchDevice);
+  $('battle').classList.toggle('touch-battle', on);
+  touchControls.hidden = !on;
+}
+
+document.addEventListener('pointerdown', event => {
+  if (event.pointerType !== 'touch' || touchDevice) return;
+  touchDevice = true;
+  updateTouch();
+}, {capture: true});
+for (const type of ['gesturestart', 'gesturechange']) document.addEventListener(type, event => {
+  if (!touchControls.hidden) event.preventDefault();
+}, {passive: false});
+
+function clearInput() {
+  resetTouch();
+  localSources.clear();
+  for (const keys of Object.values(input)) keys.clear();
+}
 
 function startBattle(selected = loadouts) {
   unlockSound();
@@ -121,6 +169,7 @@ function startBattle(selected = loadouts) {
   $('setup').hidden = true;
   $('online').hidden = true;
   $('battle').hidden = false;
+  updateTouch();
   $('overlay').hidden = true;
   $('pause').disabled = false;
   $('pause').hidden = isOnline;
@@ -149,6 +198,7 @@ function leaveBattle(toRoom = false) {
   game = null;
   clearInput();
   $('battle').hidden = true;
+  updateTouch();
   $('setup').hidden = toRoom;
   $('online').hidden = !toRoom;
   $(toRoom ? 'online-back' : 'start').focus({preventScroll: true});
@@ -156,6 +206,7 @@ function leaveBattle(toRoom = false) {
 }
 
 function showOverlay(isMatchOver) {
+  resetTouch();
   const isOnline = networked();
   $('overlay-kicker').textContent = isMatchOver ? 'MATCH COMPLETE' : 'TAKE A BREATHER';
   $('overlay-title').textContent = isMatchOver ? `PLAYER ${game.winner.i + 1} WINS!` : 'PAUSED';
@@ -180,12 +231,14 @@ function togglePause() {
 
 function drawBattle() {
   render(game);
+  const touchActive = !touchControls.hidden;
+  if (touchActive) touchControls.classList.toggle('super-ready', game.players[online.state.slot].meter >= 100);
   for (const [i, p] of game.players.entries()) {
     const [wins, health, meter, meterLabel, buffs] = hud[i];
     wins.textContent = '●'.repeat(p.wins) + '○'.repeat(2 - p.wins);
     health.style.width = `${p.health}%`;
     meter.style.width = `${p.meter}%`;
-    meterLabel.textContent = p.meter >= 100 ? `READY · ${KEY_GROUPS[networked() ? 0 : i][5][0]}` : 'SUPER';
+    meterLabel.textContent = p.meter >= 100 ? (touchActive ? 'READY' : `READY · ${KEY_GROUPS[networked() ? 0 : i][5][0]}`) : 'SUPER';
     const active = PICKUPS.filter(type => p.buffs[type.id]).map(type => type.name);
     if (p.buffs.chill) active.push('Chilled');
     if (p.bubbleCooldown) active.push(p.bubble ? 'Bubble up' : `Bubble ${Math.ceil(p.bubbleCooldown)}s`);
@@ -264,19 +317,16 @@ document.addEventListener('keydown', event => {
     if (!repeat) togglePause();
     return;
   }
-  if (paused || game.phase === 'over' || (networked() && !online.bothConnected)) return;
+  if (!canControl()) return;
   if (code === 'Space' && !target.closest('button, a')) event.preventDefault();
   if (!(networked() ? keyBit(code) : gameKeys.has(code))) return;
   event.preventDefault();
-  if (guest()) return online.key(code, true);
-  input.held.add(code);
-  if (!repeat) input.pressed.add(code);
+  if (!repeat) applyControl(code, true, 'keyboard');
 });
-document.addEventListener('keyup', ({code}) => {
-  if (guest()) return online.key(code, false);
-  if (input.held.delete(code)) input.released.add(code);
-});
-window.addEventListener('blur', () => {
+document.addEventListener('keyup', ({code}) => applyControl(code, false, 'keyboard'));
+function releaseControls() {
+  resetTouch();
+  localSources.clear();
   if (networked()) {
     if (guest()) online.clearKeys();
     else for (const key of Object.values(CONTROLS[0])) {
@@ -287,6 +337,10 @@ window.addEventListener('blur', () => {
   }
   clearInput();
   if (game && !paused && game.phase !== 'over') togglePause();
+}
+window.addEventListener('blur', releaseControls);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) releaseControls();
 });
 
 const messageFor = {
@@ -471,11 +525,12 @@ for (const [button, getValue] of [['copy-code', () => online.code], ['copy-link'
 }
 
 const invited = new URL(location.href).searchParams.get('room')?.toUpperCase();
+updateTouch();
 if (ROOM_CODE.test(invited ?? '')) {
   openOnline();
   $('room-input').value = invited;
   joinRoom(invited);
-}
+} else if (touchDevice) openOnline();
 requestAnimationFrame(frame);
 
 if ('serviceWorker' in navigator) {

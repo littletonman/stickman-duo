@@ -37,8 +37,8 @@ export const PICKUPS = [
 ];
 
 export const CONTROLS = [
-  {left: 'KeyA', right: 'KeyD', jump: 'KeyW', down: 'KeyS', attack: 'KeyF', defend: 'KeyG', super: 'KeyH'},
-  {left: 'ArrowLeft', right: 'ArrowRight', jump: 'ArrowUp', down: 'ArrowDown', attack: 'Comma', defend: 'Period', super: 'Slash'},
+  {left: 'KeyA', right: 'KeyD', jump: 'KeyW', down: 'KeyS', attack: 'KeyF', defend: 'KeyG', super: 'KeyH', dash: 'ShiftLeft'},
+  {left: 'ArrowLeft', right: 'ArrowRight', jump: 'ArrowUp', down: 'ArrowDown', attack: 'Comma', defend: 'Period', super: 'Slash', dash: 'ShiftRight'},
 ];
 
 export const KEY_GROUPS = [

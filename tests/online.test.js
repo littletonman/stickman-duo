@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import {FightRoom} from '../room-worker.js';
 import {Game} from '../site/game.js';
 import {PICKUPS} from '../site/data.js';
-import {decodeLoadout, defaultLoadout, keyBit, mergeRemoteKeys} from '../site/online-protocol.js';
+import {INPUT_MASK, decodeLoadout, defaultLoadout, keyBit, mergeRemoteKeys} from '../site/online-protocol.js';
 import {modeCopy, packSnapshot, unpackSnapshot} from '../site/online.js';
 
 test('the header and footer distinguish local play, online entry, and a joined room', () => {
@@ -69,7 +69,7 @@ test('a room has two seats, shares loadouts, and enforces host snapshots and gue
   const keys = {held: 1, pressed: 1, released: 0};
   await send(host, 'input', {match, keys});
   await send(guest, 'input', {match: 'stale', keys});
-  await send(guest, 'input', {match, keys: {held: 128, pressed: 0, released: 0}});
+  await send(guest, 'input', {match, keys: {held: INPUT_MASK + 1, pressed: 0, released: 0}});
   assert.notEqual(host.messages.at(-1).type, 'input');
   assert.notEqual(guest.messages.at(-1).type, 'input');
   await send(guest, 'input', {match, keys});

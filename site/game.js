@@ -98,17 +98,16 @@ export class Game {
       p.x += surface.x - oldGround.x;
       p.y = surface.y;
     }
-    if (tap) {
-      if (tap === p.tapDir && this.time - p.tapTime <= .25 && !p.dashCooldown) {
-        p.dash = .19;
-        p.dashDir = tap;
-        p.dashCooldown = .47;
-        p.tapTime = -1;
-        if (!ground) p.vy = Math.min(p.vy, -85);
-        this.emit('dash');
-      } else p.tapTime = this.time;
-      p.tapDir = tap;
-    }
+    const dash = pressed.has(k.dash) || (tap && tap === p.tapDir && this.time - p.tapTime <= .25);
+    if (dash && !p.dashCooldown) {
+      p.dash = .19;
+      p.dashDir = direction || tap || p.tapDir || p.face;
+      p.dashCooldown = .47;
+      p.tapTime = -1;
+      if (!ground) p.vy = Math.min(p.vy, -85);
+      this.emit('dash');
+    } else if (tap) p.tapTime = this.time;
+    if (tap) p.tapDir = tap;
     p.guarding = held.has(k.defend) && p.defense.id !== 'bubble';
     if (p.defense.id === 'bubble' && pressed.has(k.defend) && !p.bubbleCooldown) {
       p.bubble = 1.05;

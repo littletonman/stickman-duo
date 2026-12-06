@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#151820">
   <meta name="description" content="A two-player stickman arena fighter for one keyboard.">
   <title>Stickman Duo — Two players. One keyboard.</title>
@@ -26,7 +27,7 @@
           <h1 id="title">STICKMAN <em>DUO</em></h1>
           <p class="subtitle">Two players. One keyboard. <strong>Best of three.</strong></p>
         </div>
-        <p class="keyboard-notice"><strong>Play on a computer with a keyboard.</strong> Stickman Duo is made for two players on one physical keyboard. There are no touch controls.</p>
+        <p class="touch-notice"><strong>Playing on an iPad?</strong> Choose Play Online to use touch controls. Local play on one device still needs a keyboard.</p>
         <div class="section-label"><h2>BUILD YOUR FIGHTER</h2><span>01 / LOADOUT</span></div>
         <div id="loadouts" class="loadouts"></div>
         <div id="local-arena"></div>
@@ -49,7 +50,9 @@
         <div class="intro">
           <p class="kicker"><span></span> TWO COMPUTERS · ONE ARENA <span></span></p>
           <h1 id="online-title">ONLINE <em>DUEL</em></h1>
-          <p class="subtitle">Invite one friend. Both players use <strong>WASD + F / G / H</strong>.</p>
+          <p class="subtitle keyboard-copy">Invite one friend. Both players use <strong>WASD + F / G / H</strong>.</p>
+          <p class="subtitle touch-copy">Invite one friend. Use the on-screen controls to play.</p>
+          <p class="rotate-note">Rotate your iPad for more room to play.</p>
         </div>
         <div class="online-panel">
           <p id="room-status" class="room-status" role="status"></p>
@@ -57,7 +60,7 @@
             <button id="create-room" class="primary" type="button">Create room</button>
             <form id="join-room">
               <label for="room-input">ROOM CODE</label>
-              <input id="room-input" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" required>
+              <input id="room-input" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="ABCD" required>
               <button class="plain" type="submit">Join room</button>
             </form>
           </div>
@@ -112,6 +115,23 @@
             </div>
           </div>
         </div></div>
+        <p class="rotate-note">Rotate your iPad for more room to play.</p>
+        <div id="touch-controls" role="group" aria-label="Touch battle controls" hidden>
+          <div class="touch-movement">
+            <div class="direction-pad" role="group" aria-label="Direction pad">
+              <span data-touch="jump"><b>↑</b>Jump</span>
+              <span data-touch="left" aria-label="Move left"><b>←</b></span>
+              <span data-touch="right" aria-label="Move right"><b>→</b></span>
+              <span data-touch="down"><b>↓</b>Dodge</span>
+            </div>
+            <button class="touch-dash" data-touch="dash" type="button">» Dash</button>
+          </div>
+          <div class="touch-actions">
+            <button data-touch="attack" type="button"><b>✦</b>Attack</button>
+            <button data-touch="defend" type="button"><b>⬟</b>Defend</button>
+            <button data-touch="super" type="button"><b>ϟ</b>Super</button>
+          </div>
+        </div>
         <div id="battle-keys" class="battle-keys"></div>
         <p id="local-battle-tip" class="battle-tip">Jump twice. Double-tap a direction to dash. <kbd>ESC</kbd> or <kbd>P</kbd> to pause.</p>
         <p id="online-battle-tip" class="battle-tip" hidden>Jump twice. Double-tap to dash. Both players use WASD + F / G / H.</p>

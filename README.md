@@ -23,6 +23,8 @@ On two computers, open **Play Online**. One player selects **Create room** and s
 
 Online play requires an internet connection, and the creator's browser runs the fight. If a connection drops, the game waits up to 30 seconds for that tab to reconnect. Refreshing or reopening a tab returns both players to the lobby instead of resuming the fight. Local two-player mode remains available offline.
 
+On iPad, open the same link in Safari and turn the tablet sideways. Use the left directional pad to move, jump, and dodge; **Dash** can be held alongside a direction. Use the right **Attack**, **Defend**, and **Super** buttons with your other thumb. You can add Stickman Duo to the Home Screen from Safari’s Share menu. Touch controls are for online rooms; two players sharing one device still need a keyboard.
+
 ## Run and publish
 
 Start the local server (Python 3) with `npm run dev` and open http://127.0.0.1:4173/. Run `npm test` for the simulation tests. Use `npm run build` to copy the self-contained site to `dist/` for any static HTTPS host; no npm dependencies are needed.
