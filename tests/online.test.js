@@ -4,7 +4,13 @@ import {FightRoom} from '../room-worker.js';
 import {Game} from '../site/game.js';
 import {PICKUPS} from '../site/data.js';
 import {decodeLoadout, defaultLoadout, keyBit, mergeRemoteKeys} from '../site/online-protocol.js';
-import {packSnapshot, unpackSnapshot} from '../site/online.js';
+import {modeCopy, packSnapshot, unpackSnapshot} from '../site/online.js';
+
+test('the header and footer distinguish local play, online entry, and a joined room', () => {
+  assert.deepEqual(modeCopy(false), {badge: 'LOCAL MULTIPLAYER', tagline: 'ONE KEYBOARD, TWO FIGHTERS'});
+  assert.deepEqual(modeCopy(true), {badge: 'ONLINE MULTIPLAYER', tagline: 'TWO COMPUTERS, ONE ARENA'});
+  assert.deepEqual(modeCopy(true, 'V6F7'), {badge: 'ONLINE · ROOM V6F7', tagline: 'TWO COMPUTERS, ONE ARENA'});
+});
 
 function setup() {
   const sockets = [];

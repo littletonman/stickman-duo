@@ -1,7 +1,7 @@
 import { COLORS, CONTROLS, DEFENSE, KEY_GROUPS, OFFENSE, PICKUPS, icon } from './data.js';
 import { Game } from './game.js';
 import { createRenderer, drawPreview } from './render.js';
-import { OnlineRoom, packSnapshot, randomCode } from './online.js';
+import { OnlineRoom, modeCopy, packSnapshot, randomCode } from './online.js';
 import { ROOM_CODE, decodeLoadout, keyBit, mergeRemoteKeys } from './online-protocol.js';
 
 const $ = id => document.getElementById(id);
@@ -379,6 +379,9 @@ function closeRoom(goLocal = false) {
 function updateLobby() {
   const status = online?.status ?? 'idle';
   const showRoom = Boolean(online?.state && ['connected', 'reconnecting'].includes(status));
+  const {badge, tagline} = modeCopy(!$('online').hidden || networked(), showRoom ? online.code : null);
+  $('mode-badge').textContent = badge;
+  $('mode-tagline').textContent = tagline;
   $('room-info').hidden = !showRoom;
   $('room-entry').hidden = showRoom;
   $('create-room').disabled = status === 'connecting';

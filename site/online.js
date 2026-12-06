@@ -4,6 +4,11 @@ import { ROOM_ALPHABET, SOUND_EVENTS, decodeLoadout, keyBit } from './online-pro
 const randomHex = () => [...crypto.getRandomValues(new Uint8Array(16))].map(n => n.toString(16).padStart(2, '0')).join('');
 export const randomCode = () => [...crypto.getRandomValues(new Uint8Array(4))].map(n => ROOM_ALPHABET[n % ROOM_ALPHABET.length]).join('');
 
+export function modeCopy(isOnline, roomCode) {
+  if (!isOnline) return {badge: 'LOCAL MULTIPLAYER', tagline: 'ONE KEYBOARD, TWO FIGHTERS'};
+  return {badge: roomCode ? `ONLINE · ROOM ${roomCode}` : 'ONLINE MULTIPLAYER', tagline: 'TWO COMPUTERS, ONE ARENA'};
+}
+
 export class OnlineRoom {
   constructor(code, create, change) {
     Object.assign(this, {code, create, change, state: null, activeMatch: null, keys: 0,
