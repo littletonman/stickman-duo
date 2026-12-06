@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#151820">
+  <meta name="description" content="A two-player stickman arena fighter for one keyboard.">
+  <title>Stickman Duo — Two players. One keyboard.</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="top">
+      <a class="brand" href="./" aria-label="Stickman Duo home"><span>SD</span> STICKMAN<span class="brand-accent">DUO</span></a>
+      <div class="top-actions">
+        <span class="status"><i></i> LOCAL MULTIPLAYER</span>
+        <button id="sound" class="plain" type="button" aria-pressed="false"></button>
+      </div>
+    </header>
+    <main>
+      <section id="setup" aria-labelledby="title">
+        <div class="intro">
+          <p class="kicker"><span></span> THE ONE-KEYBOARD FIGHT CLUB <span></span></p>
+          <h1 id="title">STICKMAN <em>DUO</em></h1>
+          <p class="subtitle">Two players. One keyboard. <strong>Best of three.</strong></p>
+        </div>
+        <div class="section-label"><h2>BUILD YOUR FIGHTER</h2><span>01 / LOADOUT</span></div>
+        <div id="loadouts" class="loadouts"></div>
+        <div class="start-row">
+          <span class="start-hint"><kbd>ENTER</kbd> to start</span>
+          <button id="start" class="primary" type="button">Enter the arena <span aria-hidden="true">↗</span></button>
+        </div>
+        <section class="guide" aria-labelledby="controls-title">
+          <div class="section-label"><h2 id="controls-title">KEYBOARD CONTROLS</h2><span>02 / QUICK GUIDE</span></div>
+          <div id="key-guide" class="key-guide"></div>
+          <details id="pickup-guide">
+            <summary>What’s in the falling crates?</summary>
+            <div id="pickup-list" class="pickup-list"></div>
+          </details>
+        </section>
+      </section>
+      <section id="battle" aria-label="Arena" hidden>
+        <div class="battle-header">
+          <button id="back" class="plain" type="button">← Loadouts</button>
+          <span class="kicker">THE ROOFTOP</span>
+          <button id="pause" class="plain" type="button">Ⅱ Pause</button>
+        </div>
+        <div class="arena">
+          <canvas id="stage" width="1120" height="560" aria-label="Two stick fighters on a rooftop"></canvas>
+          <div id="hud" class="hud"></div>
+          <div id="round-text" class="round-text"></div>
+          <div id="overlay" class="overlay" hidden>
+            <div class="dialog">
+              <p id="overlay-kicker" class="kicker"></p>
+              <h2 id="overlay-title"></h2>
+              <p id="overlay-copy"></p>
+              <div class="dialog-actions">
+                <button id="resume" class="primary" type="button">Resume</button>
+                <button id="leave" class="plain" type="button">Change loadouts</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="battle-keys" class="battle-keys"></div>
+        <p class="battle-tip">Grab falling crates for a boost. <kbd>ESC</kbd> or <kbd>P</kbd> to pause.</p>
+      </section>
+    </main>
+    <footer><span>STICKMAN DUO <b>✦</b> ONE KEYBOARD, TWO FIGHTERS</span><span id="offline-status">OFFLINE SETUP…</span></footer>
+  </div>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
