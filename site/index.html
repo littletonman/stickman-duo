@@ -27,7 +27,7 @@
           <h1 id="title">STICKMAN <em>DUO</em></h1>
           <p class="subtitle">Two players. One keyboard. <strong>Best of three.</strong></p>
         </div>
-        <p class="touch-notice"><strong>Playing on an iPad?</strong> Choose Play Online to use touch controls. Local play on one device still needs a keyboard.</p>
+        <p class="touch-notice"><strong>Playing on an iPad?</strong> Choose VS Computer or Play Online to use touch controls. Two players on one device still need a keyboard.</p>
         <div class="section-label"><h2>BUILD YOUR FIGHTER</h2><span>01 / LOADOUT</span></div>
         <div id="loadouts" class="loadouts"></div>
         <div id="local-arena"></div>
@@ -35,6 +35,7 @@
           <span class="start-hint"><kbd>ENTER</kbd> to start</span>
           <button id="start" class="primary" type="button">Enter the arena <span aria-hidden="true">↗</span></button>
           <button id="play-online" class="plain" type="button">Play Online</button>
+          <button id="play-computer" class="plain" type="button">VS Computer</button>
         </div>
         <details class="guide">
           <summary>Keyboard controls &amp; crate guide</summary>
@@ -58,6 +59,7 @@
           <p id="room-status" class="room-status" role="status"></p>
           <div id="room-entry" class="online-entry">
             <button id="create-room" class="primary" type="button">Create room</button>
+            <button id="touch-computer" class="plain" type="button">VS Computer</button>
             <form id="join-room">
               <label for="room-input">ROOM CODE</label>
               <input id="room-input" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="ABCD" required>
@@ -116,6 +118,7 @@
           </div>
           <div id="touch-toolbar" role="group" aria-label="Match options" hidden>
             <button id="touch-room" type="button" aria-label="Back to room" title="Back to room"></button>
+            <button id="touch-pause" type="button" aria-label="Pause" title="Pause" hidden>Ⅱ</button>
             <button id="touch-sound" type="button" aria-label="Mute sound" title="Mute sound"></button>
           </div>
           <div id="touch-controls" role="group" aria-label="Touch battle controls" hidden>
@@ -143,6 +146,23 @@
     </main>
     <footer><span>STICKMAN DUO <b>✦</b> <span id="mode-tagline">ONE KEYBOARD, TWO FIGHTERS</span></span><span id="offline-status">OFFLINE SETUP…</span></footer>
   </div>
+  <dialog id="computer-settings" class="dialog" aria-labelledby="computer-title">
+    <form id="computer-form">
+      <h2 id="computer-title">VS Computer</h2>
+      <p>Fight a computer opponent with a random loadout. No internet needed.</p>
+      <label for="computer-difficulty">Difficulty</label>
+      <select id="computer-difficulty" class="plain">
+        <option value="easy">Easy</option>
+        <option value="normal" selected>Normal</option>
+        <option value="hard">Hard</option>
+        <option value="expert">Expert</option>
+      </select>
+      <div class="dialog-actions">
+        <button id="cancel-computer" class="plain" type="button">Cancel</button>
+        <button id="start-computer" class="primary" type="submit">Start match</button>
+      </div>
+    </form>
+  </dialog>
   <button id="reset-zoom" class="plain" type="button" hidden>Reset zoom</button>
   <script type="module" src="./main.js"></script>
 </body>

@@ -5,7 +5,7 @@ export const COLORS = [
 ];
 
 export const OFFENSE = [
-  {id: 'knife', name: 'Knife', tag: 'Quick melee', icon: 'knife', super: 'Flash Combo', description: 'Rapid strikes; shortest reach.', damage: 9.4, range: 80, cooldown: 0.3},
+  {id: 'knife', name: 'Knife', tag: 'Quick melee', icon: 'knife', super: 'Flash Combo', description: 'Steps into a quick strike; no protection on entry.', damage: 9.4, range: 80, lunge: 18, cooldown: 0.3},
   {id: 'sword', name: 'Great Sword', tag: 'Heavy melee', icon: 'sword', super: 'Sky Splitter', description: 'Powerful sweep; slow recovery if you miss.', damage: 15, range: 122, cooldown: 1.24},
   {id: 'bow', name: 'Bow', tag: 'Charge shot', icon: 'bow', super: 'Triple Arrow', description: 'Hold and release; full power takes time.', damage: 10, reach: 535, cooldown: 0.42},
   {id: 'pistol', name: 'Pop Pistol', tag: 'Rapid ranged', icon: 'pistol', super: 'Pop Barrage', description: 'Fast foam shots; low damage per hit.', damage: 7.3, reach: 470, cooldown: 0.32},
@@ -13,13 +13,13 @@ export const OFFENSE = [
   {id: 'boomerang', name: 'Boomerang', tag: 'Returning throw', icon: 'boomerang', super: 'Cyclone Returns', description: 'Hits on the way back; short outward flight.', damage: 7, reach: 328, cooldown: 0.82},
   {id: 'ice', name: 'Ice Staff', tag: 'Slowing magic', icon: 'ice', super: 'Deep Freeze', description: 'Slows on hit; its bolt is easy to jump.', damage: 9.5, reach: 400, cooldown: 0.54},
   {id: 'hammer', name: 'Moon Hammer', tag: 'Heavy launch', icon: 'hammer', super: 'Moonquake', description: 'Launches fighters; needs close range and time to recover.', damage: 15, range: 101, cooldown: 1.34},
-  {id: 'gauntlet', name: 'Spring Glove', tag: 'Rapid punch', icon: 'gauntlet', super: 'Rocket Uppercut', description: 'Quick punches; nothing beyond arm’s reach.', damage: 9.5, range: 82, cooldown: 0.45},
+  {id: 'gauntlet', name: 'Spring Glove', tag: 'Lunging punch', icon: 'gauntlet', super: 'Rocket Uppercut', description: 'Lunges through light shots; heavy shots and melee still connect.', damage: 9.5, range: 82, lunge: 51, cooldown: 0.45},
   {id: 'slingshot', name: 'Slingshot', tag: 'Arcing shot', icon: 'slingshot', super: 'Marble Shower', description: 'Arcing marbles can miss nearby or crouching fighters.', damage: 8, reach: 380, cooldown: 0.64},
   {id: 'spark', name: 'Spark Wand', tag: 'Fast magic', icon: 'spark', super: 'Chain Sparks', description: 'Fast bolts; light damage and they fade early.', damage: 9, reach: 430, cooldown: 0.44},
   {id: 'paint', name: 'Paint Blaster', tag: 'Spread shot', icon: 'paint', super: 'Rainbow Burst', description: 'Three paint bubbles; only close fighters take the full spread.', damage: 3, reach: 345, cooldown: 0.76},
   {id: 'fan', name: 'Wind Fan', tag: 'Ranged push', icon: 'fan', super: 'Gale Force', description: 'Pushes fighters; takes many hits to drain health.', damage: 8.5, reach: 470, cooldown: 0.46},
   {id: 'stars', name: 'Star Toss', icon: 'stars', super: 'Star Shower', description: 'Quick little stars; weak one at a time.', damage: 6, reach: 395, cooldown: 0.28, shot: {speed: 780, radius: 9}, burst: {damage: 9, shots: 4, delay: .08, spread: 43}},
-  {id: 'dart', name: 'Foam Darts', icon: 'dart', super: 'Comet Volley', description: 'Fast, long-range darts; narrow and light.', damage: 7.5, reach: 575, cooldown: 0.33, shot: {speed: 950, radius: 5}, burst: {damage: 10, shots: 3, delay: .12, spread: 32}},
+  {id: 'dart', name: 'Foam Darts', icon: 'dart', super: 'Comet Volley', description: 'Long-range darts; a narrow hitbox leaves room to dodge.', damage: 7.5, reach: 575, cooldown: 0.33, shot: {speed: 890, radius: 4}, burst: {damage: 10, shots: 3, delay: .12, spread: 32}},
   {id: 'cannon', name: 'Confetti Cannon', icon: 'cannon', super: 'Party Cannon', description: 'Heavy knockback; slow shot with a long reload.', damage: 12.5, reach: 380, cooldown: 1.25, shot: {speed: 440, radius: 18, force: 1.35}, burst: {damage: 31, radius: 34, force: 1.6}},
   {id: 'ribbon', name: 'Ribbon Whip', icon: 'ribbon', super: 'Ribbon Spiral', description: 'Long sweep; less punch than a sword.', damage: 11, range: 170, cooldown: 0.76, meleeSuper: {range: 251, damage: 29}},
   {id: 'saber', name: 'Glow Saber', icon: 'saber', super: 'Prism Slice', description: 'Fast slices; only works close up.', damage: 10, range: 92, cooldown: 0.47, meleeSuper: {range: 153, damage: 32}},

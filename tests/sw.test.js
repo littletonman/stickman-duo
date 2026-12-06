@@ -40,4 +40,5 @@ test('offline navigation uses the cached directory URL, not the host’s index r
   assert.ok(entries.has(root + 'online.js'));
   assert.ok(entries.has(root + 'card-art.js'));
   assert.ok(entries.has(root + 'touch.js'));
+  assert.ok(entries.has(root + 'bot.js'));
 });

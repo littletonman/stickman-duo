@@ -6,6 +6,7 @@ import { ROOM_CODE, decodeLoadout, encodeLoadout, keyBit, mergeRemoteKeys } from
 import { DEFAULT_ARENA } from './arenas.js';
 import { createArenaPicker, createLoadoutPicker, navigatePicker } from './picker.js';
 import { createTouchControls, preventTouchZoom } from './touch.js';
+import { BOT_DIFFICULTIES, createBot } from './bot.js';
 
 const $ = id => document.getElementById(id);
 const loadouts = [
@@ -105,9 +106,16 @@ const fixedStep = 1 / 120;
 let game, lastTime = 0, accumulator = 0, paused = false, hud;
 let roundLabel = '';
 let online, nextSnapshot = 0, lastPhase, sounds = [];
+let computerMatch, bot;
 const networked = () => Boolean(online?.activeMatch);
 const guest = () => networked() && online.state?.slot === 1;
 const touchControls = $('touch-controls');
+const computerSettings = $('computer-settings');
+const computerDifficulty = $('computer-difficulty');
+try {
+  const stored = localStorage.getItem('stickman-duo-difficulty');
+  if (Object.hasOwn(BOT_DIFFICULTIES, stored)) computerDifficulty.value = stored;
+} catch {}
 const coarse = matchMedia('(pointer: coarse)');
 let touchDevice = coarse.matches;
 const localSources = new Map();
@@ -136,12 +144,15 @@ const resetTouch = createTouchControls(touchControls, (action, down) => {
 });
 
 function updateTouch() {
-  const on = touchDevice && Boolean(game) && networked();
+  const on = touchDevice && Boolean(game) && (networked() || Boolean(computerMatch));
   document.documentElement.classList.toggle('touch-device', touchDevice);
   document.documentElement.classList.toggle('touch-match', on);
   $('battle').classList.toggle('touch-battle', on);
   touchControls.hidden = !on;
   $('touch-toolbar').hidden = !on;
+  $('touch-pause').hidden = !on || !computerMatch;
+  $('touch-room').setAttribute('aria-label', computerMatch ? 'Back to menu' : 'Back to room');
+  $('touch-room').title = computerMatch ? 'Back to menu' : 'Back to room';
 }
 
 document.addEventListener('pointerdown', event => {
@@ -157,9 +168,11 @@ function clearInput() {
   for (const keys of Object.values(input)) keys.clear();
 }
 
-function startBattle(selected = loadouts) {
+function startBattle(selected = loadouts, computer = null) {
   unlockSound();
   const isOnline = networked();
+  computerMatch = computer;
+  bot = computer ? createBot(computer.difficulty) : null;
   sounds = [];
   lastPhase = null;
   nextSnapshot = 0;
@@ -179,6 +192,12 @@ function startBattle(selected = loadouts) {
   $('pause').disabled = false;
   $('pause').hidden = isOnline;
   $('online-badge').hidden = !isOnline;
+  if (computer) {
+    $('online-badge').hidden = false;
+    $('online-badge').textContent = `COMPUTER · ${computer.difficulty.toUpperCase()}`;
+    $('mode-badge').textContent = 'VS COMPUTER';
+    $('mode-tagline').textContent = 'ONE PLAYER, ONE COMPUTER';
+  }
   $('arena-name').textContent = game.arena.name.toUpperCase();
   if (isOnline) $('online-badge').textContent = `ONLINE · P${online.state.slot + 1}`;
   $('online-battle-tip').hidden = !isOnline;
@@ -186,27 +205,31 @@ function startBattle(selected = loadouts) {
   $('back').textContent = isOnline ? '← Room' : '← Loadouts';
   $('pause').textContent = 'Ⅱ Pause';
   $('hud').innerHTML = `${selected.map((p, i) => `<div class="fighter-hud side-${i}" style="--player:${p.color}">
-    <div class="health-heading"><strong>P${i + 1}</strong><span>${p.weapon.name}</span><b class="wins"></b></div>
+    <div class="health-heading"><strong>${computer && i ? 'CPU' : `P${i + 1}`}</strong><span>${p.weapon.name}</span><b class="wins"></b></div>
     <div class="health-track"><i></i></div>
     <div class="meter-line"><div class="meter-track"><i></i></div><span class="meter-label">SUPER</span></div>
     <div class="buffs"></div>
   </div>`).join('')}<div class="round-number"></div>`;
   hud = [...$('hud').querySelectorAll('.fighter-hud')].map(side =>
     [...side.querySelectorAll('.health-track i, .wins, .meter-track i, .meter-label, .buffs')]);
-  $('battle-keys').innerHTML = selected.map((p, i) => `<div style="--player:${p.color}">${playerLabel(i)}<div class="keys">${keyMarkup(isOnline ? 0 : i, false)}</div></div>`).join('');
+  $('battle-keys').innerHTML = (computer ? selected.slice(0, 1) : selected).map((p, i) => `<div style="--player:${p.color}">${playerLabel(i)}<div class="keys">${keyMarkup(isOnline ? 0 : i, false)}</div></div>`).join('');
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   window.scrollTo(0, 0);
   drawBattle();
 }
 
 function leaveBattle(toRoom = false) {
+  const wasComputer = Boolean(computerMatch);
+  computerMatch = null;
+  bot = null;
   game = null;
   clearInput();
   $('battle').hidden = true;
   updateTouch();
   $('setup').hidden = toRoom;
   $('online').hidden = !toRoom;
-  $(toRoom ? 'online-back' : 'start').focus({preventScroll: true});
+  if (wasComputer) updateLobby();
+  $(wasComputer ? toRoom ? 'touch-computer' : 'play-computer' : toRoom ? 'online-back' : 'start').focus({preventScroll: true});
   window.scrollTo(0, 0);
 }
 
@@ -214,8 +237,11 @@ function showOverlay(isMatchOver) {
   resetTouch();
   const isOnline = networked();
   $('overlay-kicker').textContent = isMatchOver ? 'MATCH COMPLETE' : 'TAKE A BREATHER';
-  $('overlay-title').textContent = isMatchOver ? `PLAYER ${game.winner.i + 1} WINS!` : 'PAUSED';
-  $('overlay-copy').textContent = isMatchOver ? `Final score · ${game.players.map(p => p.wins).join(' – ')}` : 'Press Esc or P to jump back in.';
+  $('overlay-title').textContent = isMatchOver
+    ? computerMatch ? (game.winner.i ? 'COMPUTER WINS!' : 'YOU WIN!') : `PLAYER ${game.winner.i + 1} WINS!`
+    : 'PAUSED';
+  $('overlay-copy').textContent = isMatchOver ? `Final score · ${game.players.map(p => p.wins).join(' – ')}`
+    : !touchControls.hidden ? 'Tap Resume to jump back in.' : 'Press Esc or P to jump back in.';
   $('resume').textContent = isMatchOver ? 'Rematch' : 'Resume';
   $('resume').hidden = false;
   $('resume').disabled = false;
@@ -237,7 +263,7 @@ function togglePause() {
 function drawBattle() {
   render(game);
   const touchActive = !touchControls.hidden;
-  if (touchActive) touchControls.classList.toggle('super-ready', game.players[online.state.slot].meter >= 100);
+  if (touchActive) touchControls.classList.toggle('super-ready', game.players[networked() ? online.state.slot : 0].meter >= 100);
   for (const [i, p] of game.players.entries()) {
     const [wins, health, meter, meterLabel, buffs] = hud[i];
     wins.textContent = '●'.repeat(p.wins) + '○'.repeat(2 - p.wins);
@@ -272,7 +298,11 @@ function frame(now) {
   } else if (game && !guest() && !paused && (!networked() || online.bothConnected) && game.phase !== 'over') {
     accumulator += delta;
     while (accumulator >= fixedStep) {
-      game.step(fixedStep, input);
+      if (bot) {
+        const combined = {held: new Set(input.held), pressed: new Set(input.pressed), released: new Set(input.released)};
+        bot(game, combined);
+        game.step(fixedStep, combined);
+      } else game.step(fixedStep, input);
       input.pressed.clear();
       input.released.clear();
       accumulator -= fixedStep;
@@ -292,16 +322,18 @@ function frame(now) {
 $('start').addEventListener('click', () => startBattle());
 $('back').addEventListener('click', backFromBattle);
 $('touch-room').addEventListener('click', backFromBattle);
+$('touch-pause').addEventListener('click', togglePause);
 $('pause').addEventListener('click', togglePause);
 $('leave').addEventListener('click', backFromBattle);
 $('resume').addEventListener('click', () => {
   if (networked()) online.send('ready', {ready: true});
-  else if (game.phase === 'over') startBattle();
+  else if (game.phase === 'over') startBattle(computerMatch ? game.loadouts : loadouts, computerMatch);
   else togglePause();
 });
 document.addEventListener('keydown', event => {
   const {code, repeat, target} = event;
   if (!game) {
+    if (computerSettings.open) return;
     if (!$('setup').hidden && !target.closest('input, select, summary, #local-arena')) {
       for (const [i, keys] of CONTROLS.entries()) {
         const matches = {left: keys.left, right: keys.right, up: keys.jump, down: keys.down, pick: keys.attack};
@@ -325,7 +357,7 @@ document.addEventListener('keydown', event => {
   }
   if (!canControl()) return;
   if (code === 'Space' && !target.closest('button, a')) event.preventDefault();
-  if (!(networked() ? keyBit(code) : gameKeys.has(code))) return;
+  if (!(networked() || computerMatch ? keyBit(code) : gameKeys.has(code))) return;
   event.preventDefault();
   if (!repeat) applyControl(code, true, 'keyboard');
 });
@@ -423,6 +455,7 @@ function updateLobby() {
   $('room-info').hidden = !showRoom;
   $('room-entry').hidden = showRoom;
   $('create-room').disabled = status === 'connecting';
+  $('touch-computer').disabled = status === 'connecting';
   if (!showRoom) {
     $('room-status').textContent = messageFor[status] ?? 'Could not open this room. Please try another.';
     return;
@@ -472,7 +505,7 @@ function showConnectionWait() {
 }
 
 function backFromBattle() {
-  if (!networked()) return leaveBattle();
+  if (!networked()) return leaveBattle(computerMatch?.fromOnline);
   if (online.status === 'connected') online.send('lobby');
   else closeRoom();
 }
@@ -508,6 +541,20 @@ function onRoomChange(message) {
 }
 
 $('play-online').addEventListener('click', openOnline);
+for (const id of ['play-computer', 'touch-computer']) $(id).addEventListener('click', () => computerSettings.showModal());
+$('cancel-computer').addEventListener('click', () => computerSettings.close());
+$('computer-form').addEventListener('submit', event => {
+  event.preventDefault();
+  computerSettings.close();
+  const difficulty = computerDifficulty.value;
+  try { localStorage.setItem('stickman-duo-difficulty', difficulty); } catch {}
+  const choose = items => items[Math.floor(Math.random() * items.length)];
+  const opponent = {weapon: choose(OFFENSE), defense: choose(DEFENSE),
+    color: choose(COLORS.filter(({value}) => value !== loadouts[0].color)).value};
+  const fromOnline = !$('online').hidden;
+  if (online) closeRoom();
+  startBattle([loadouts[0], opponent], {difficulty, fromOnline});
+});
 $('online-back').addEventListener('click', () => closeRoom(true));
 $('leave-room').addEventListener('click', () => closeRoom());
 $('create-room').addEventListener('click', () => joinRoom(randomCode(), true));

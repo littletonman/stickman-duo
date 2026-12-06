@@ -14,7 +14,7 @@ function fighter(loadout, i, [x, y], groundId, wins = 0) {
     guarding: false, bubble: 0, bubbleCooldown: 0, crouch: false, dodge: 0,
     dodgeCooldown: 0, dodgeDir: 1, charge: 0, charging: false, swing: 0,
     flash: 0, stun: 0, buffs: buffs(), knock: 0, lean: 0, spin: 0, flail: 0,
-    dash: 0, dashCooldown: 0, dashDir: 1, tapDir: 0, tapTime: -1};
+    dash: 0, dashCooldown: 0, dashDir: 1, tapDir: 0, tapTime: -1, gloveArmor: 0};
 }
 
 export class Game {
@@ -84,7 +84,7 @@ export class Game {
 
   move(p, dt, held, pressed, previous) {
     if (p.health <= 0) return;
-    for (const key of ['bubble', 'bubbleCooldown', 'dash', 'dashCooldown', 'dodge', 'dodgeCooldown', 'cooldown', 'swing', 'flash', 'stun']) {
+    for (const key of ['bubble', 'bubbleCooldown', 'dash', 'dashCooldown', 'dodge', 'dodgeCooldown', 'cooldown', 'swing', 'flash', 'stun', 'gloveArmor']) {
       p[key] = Math.max(0, p[key] - dt);
     }
     for (const key in p.buffs) p.buffs[key] = Math.max(0, p.buffs[key] - dt);
@@ -193,6 +193,16 @@ export class Game {
       case 'ribbon':
       case 'saber':
       case 'gauntlet': {
+        const surface = this.platforms[p.groundId];
+        const gap = Math.abs(target.x - p.x);
+        if (!superMove && weapon.lunge && surface && gap > weapon.range * .65 &&
+            gap <= weapon.range + weapon.lunge + 20 && Math.abs(target.y - p.y) < 48) {
+          const step = Math.min(weapon.lunge, gap - weapon.range * .65);
+          const edge = p.face > 0 ? surface.x + surface.w - 12 : surface.x + 12;
+          const travel = Math.max(0, Math.min(step, (edge - p.x) * p.face));
+          p.x = this.boundX(p.x + p.face * travel);
+          if (weapon.id === 'gauntlet' && travel > 10) p.gloveArmor = .14;
+        }
         const range = superMove ? weapon.meleeSuper?.range ?? {knife: 119, sword: 186, spear: 240, hammer: 177, gauntlet: 134}[weapon.id] : weapon.range;
         this.effect('slash', p.x, mid, p.color, {range, face: p.face});
         if (Math.abs(target.x - p.x) <= range && Math.abs(mid - (target.y - (target.crouch ? 25 : 55))) < (superMove ? 94 : 51)) {
@@ -236,7 +246,7 @@ export class Game {
         break;
       case 'fan':
         shot(superMove ? 19 : weapon.damage, superMove ? 640 : 550,
-          {radius: superMove ? 37 : 22, force: superMove ? 3.15 : 2.7, ...(superMove ? {life: 1.24} : {})});
+          {radius: superMove ? 37 : 22, force: superMove ? 3.0 : 2.5, ...(superMove ? {life: 1.24} : {})});
         break;
       default: {
         const {speed, ...flight} = weapon.shot;
@@ -320,7 +330,10 @@ export class Game {
       if (Math.abs(shot.x - target.x) <= 15 + shot.radius &&
           shot.y >= target.y - (target.crouch ? 45 : 99) - shot.radius &&
           shot.y <= target.y + shot.radius && !shot.struck?.has(target)) {
-        this.hit(shot.owner, target, shot.damage, shot.x - shot.vx * dt * 2, shot.chill, shot.force);
+        if (target.gloveArmor > 0 && shot.radius <= 14 && shot.damage < 11) {
+          this.effect('block', target.x, target.y - 44, '#83f4ed');
+          this.emit('block');
+        } else this.hit(shot.owner, target, shot.damage, shot.x - shot.vx * dt * 2, shot.chill, shot.force);
         if (!shot.turnsAt) return false;
         shot.struck.add(target);
       }

@@ -17,6 +17,10 @@ Pick from 21 illustrated weapons and three defenses. Scroll inside Offense to se
 
 Jump again in the air, or double-tap left or right to dash in that direction. Tap dodge to duck out of the way; keep holding to crouch. Heavy hits can launch you, and falling off a cliff loses the round. The Rooftop has no cliffs; Sky Bridges has gaps, Liftworks has moving platforms, and Meteor Ridge marks a danger zone before each meteor falls. Grab falling crates for boosts, but watch out for the red prank crate. For the Bow, hold attack to charge and release to fire. Dealing and taking damage fills the super meter. Press Esc or P to pause local play.
 
+## Play against the computer
+
+Choose **VS Computer** from the loadout screen or the iPad's Online Duel screen. Pick **Easy**, **Normal**, **Hard**, or **Expert**. The computer gets a random loadout, and your last difficulty is remembered on that browser. Use the Player 1 keyboard controls or the iPad touch controls. Once the game shows Offline Ready, you can start a computer match without internet.
+
 ## Play online
 
 On two computers, open **Play Online**. One player selects **Create room** and shares the four-character code or room link. The other opens the link or enters the code in **Join room**. Pick your own fighter; the host also picks the arena. Press **Ready**; the match starts when both players are ready. **Both** players use WASD to move, jump and dodge, and F, G and H to attack, defend and use a super. The room accepts exactly two players; after a match, both choose **Rematch** to play again.

@@ -38,6 +38,22 @@ test('both control sets act in the same frame and a dodge avoids damage', () => 
   assert.ok(b.crouch && !b.dodge);
 });
 
+test('Spring Glove rushes into reach and deflects light but not heavy shots', () => {
+  const game = make(OFFENSE.find(w => w.id === 'gauntlet'), DEFENSE[0], 126);
+  const [glove, target] = game.players;
+  const start = glove.x;
+  press(game, CONTROLS[0].attack);
+  assert.ok(glove.x > start + 40);
+  assert.ok(target.health < 100);
+  const shot = {owner: target, x: glove.x, y: glove.y - 55, vx: 0, vy: 0, life: 1, age: 0, radius: 8};
+  game.projectiles.push({...shot, damage: 7});
+  game.updateProjectiles(dt);
+  assert.equal(glove.health, 100);
+  game.projectiles.push({...shot, damage: 13});
+  game.updateProjectiles(dt);
+  assert.equal(glove.health, 87);
+});
+
 for (const weapon of OFFENSE) {
   test(`${weapon.name} hits and charges meters; ${weapon.super} spends meter and hits harder`, () => {
     const distance = {knife: 58, sword: 106, spear: 140, bow: 200, pistol: 220, boomerang: 160, ice: 200,

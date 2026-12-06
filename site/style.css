@@ -139,6 +139,10 @@ footer b, #offline-status { color: var(--cyan); }
 .dialog h2 { margin: 5px 0; font-weight: 1000; font-size: clamp(1.12rem, 4vw, 2.55rem); line-height: 1; }
 .dialog p:not(.kicker) { margin: 8px 0 14px; color: var(--quiet); font-size: clamp(.7rem, 2vw, .95rem); }
 .dialog-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+#computer-settings { color: var(--text); max-width: min(420px, calc(100% - 24px)); }
+#computer-settings::backdrop { background: #111827b8; }
+#computer-settings select { font-size: 16px; margin: 0 0 15px 8px; }
+.touch-device :is(#touch-computer, #computer-settings button, #computer-settings select) { min-height: 44px; }
 .battle-keys { display: flex; justify-content: space-between; gap: 8px; margin-top: 9px; }
 .battle-tip { text-align: center; color: var(--quiet); font-size: .76rem; margin: 9px 0; }
 .online-panel { max-width: 1000px; margin-inline: auto; padding: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }

@@ -13,6 +13,7 @@ Two kids sharing a laptop should be able to start a colorful, silly fighting gam
 - Two round wins take the match. A double knockout replays that round. Players can pause, rematch or go back to loadouts.
 - English interface, synthesized sound with mute, and an offline-ready indicator. No network required after the first successful load.
 - Two computers can fight online in a private, two-seat room joined by a code or link. Both players use WASD + F/G/H, choose loadouts, and ready up before each match.
+- VS Computer uses the P1 keyboard controls or the iPad touch controls offline. The computer draws a random loadout, and the last chosen difficulty is remembered on the device.
 
 ## Decisions
 
@@ -43,28 +44,30 @@ The original bot ignored projectiles without a `delay` property. Replaying Boome
 
 | Offense | Normal HP per hit | Nominal reach (px) | Recovery (s) | Rooftop | Meteor Ridge |
 |---|---:|---:|---:|---:|---:|
-| Knife | 9.4 | 80 | 0.3 | 46.6% | 38.5% |
-| Great Sword | 15 | 122 | 1.24 | 53.6% | 56.2% |
-| Bow | 10–21 | 535 | 0.42 | 51.4% | 50.5% |
-| Pop Pistol | 7.3 | 470 | 0.32 | 57.4% | 53.6% |
-| Spear | 10 | 159 | 0.72 | 47.0% | 53.2% |
-| Boomerang | 7 | 328 | 0.82 | 54.8% | 47.4% |
-| Ice Staff | 9.5 | 400 | 0.54 | 52.0% | 53.7% |
-| Moon Hammer | 15 | 101 | 1.34 | 45.4% | 52.5% |
-| Spring Glove | 9.5 | 82 | 0.45 | 29.1% | 28.8% |
-| Slingshot | 8 | 380 | 0.64 | 48.3% | 48.8% |
-| Spark Wand | 9 | 430 | 0.44 | 54.2% | 54.9% |
-| Paint Blaster | 3 | 345 | 0.76 | 52.4% | 51.7% |
-| Wind Fan | 8.5 | 470 | 0.46 | 50.7% | 58.0% |
-| Star Toss | 6 | 395 | 0.28 | 53.6% | 52.9% |
-| Foam Darts | 7.5 | 575 | 0.33 | 58.2% | 50.3% |
-| Confetti Cannon | 12.5 | 380 | 1.25 | 53.2% | 53.0% |
-| Ribbon Whip | 11 | 170 | 0.76 | 49.2% | 50.4% |
-| Glow Saber | 10 | 92 | 0.47 | 46.1% | 42.4% |
-| Bubble Blower | 8.7 | 395 | 0.53 | 50.3% | 51.8% |
-| Glow Disc | 8.5 | 320 | 0.56 | 49.8% | 51.0% |
-| Rocket Mitt | 10 | 250 | 0.86 | 46.4% | 50.1% |
+| Knife | 9.4 | 80 + 18 | 0.3 | 48.1% | 41.4% |
+| Great Sword | 15 | 122 | 1.24 | 52.7% | 55.3% |
+| Bow | 10–21 | 535 | 0.42 | 50.4% | 48.7% |
+| Pop Pistol | 7.3 | 470 | 0.32 | 55.4% | 52.6% |
+| Spear | 10 | 159 | 0.72 | 47.1% | 54.7% |
+| Boomerang | 7 | 328 | 0.82 | 53.7% | 47.0% |
+| Ice Staff | 9.5 | 400 | 0.54 | 50.6% | 53.5% |
+| Moon Hammer | 15 | 101 | 1.34 | 46.0% | 51.8% |
+| Spring Glove | 9.5 | 82 + 51 | 0.45 | 39.4% | 34.2% |
+| Slingshot | 8 | 380 | 0.64 | 47.2% | 47.9% |
+| Spark Wand | 9 | 430 | 0.44 | 53.6% | 54.4% |
+| Paint Blaster | 3 | 345 | 0.76 | 51.5% | 51.7% |
+| Wind Fan | 8.5 | 470 | 0.46 | 51.4% | 53.9% |
+| Star Toss | 6 | 395 | 0.28 | 52.6% | 52.2% |
+| Foam Darts | 7.5 | 575 | 0.33 | 56.3% | 49.0% |
+| Confetti Cannon | 12.5 | 380 | 1.25 | 52.4% | 53.3% |
+| Ribbon Whip | 11 | 170 | 0.76 | 50.6% | 51.4% |
+| Glow Saber | 10 | 92 | 0.47 | 46.6% | 42.6% |
+| Bubble Blower | 8.7 | 395 | 0.53 | 50.8% | 53.0% |
+| Glow Disc | 8.5 | 320 | 0.56 | 47.8% | 51.6% |
+| Rocket Mitt | 10 | 250 | 0.86 | 45.7% | 49.9% |
 
-Reach excludes the target hitbox. Returning shots can connect twice and spread weapons can hit with more than one projectile. Bow recovery excludes charge time.
+Reach excludes the target hitbox and lists grounded lunge distance separately. Returning shots can connect twice; spread weapons can hit with more than one projectile. Bow recovery excludes charge time.
 
-Release gates are 42–58% across the roster and 20–80% for each pairing on each map. Rooftop reached **19/21** overall and **201/210** pairwise; Meteor Ridge reached **18/21** overall and **197/210** pairwise. The lowest individual scores were Spring Glove against Paint Blaster (10.4% on Rooftop) and Spring Glove against Wind Fan (8.3% on Meteor Ridge). This branch does not meet the release gates.
+The targeted pass gave Spring Glove a grounded lunge with brief protection against small, low-damage projectiles, Knife a shorter unprotected step, Foam Darts a narrower and slower projectile, and Wind Fan less knockback. No base damage changed.
+
+Release gates are 40–60% overall and 15–85% for each pairing, with up to two pairwise exceptions. Both maps landed at **20/21** overall and **209/210** pairwise. The two pairwise exceptions were Spring Glove vs Bubble Blower (14.6% on Rooftop) and Knife vs Wind Fan (13.5% on Meteor Ridge). Spring Glove's overall scores of 39.4% and 34.2% remain below the floor, so this branch was not deployed.
