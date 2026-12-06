@@ -64,7 +64,7 @@ Run `npm run balance -- 16` for 13,440 simulated rounds: all 210 distinct pairin
 | Glow Disc | 8.5 | 320 | 0.56 | 58.9% | 54.1% |
 | Rocket Mitt | 10 | 250 | 0.86 | 59.2% | 52.2% |
 
-Health damage is 35% of the raw value. Reach excludes the target hitbox and lists grounded lunges separately. The cooldown column excludes windup, travel, charge, and whiff recovery. Returning shots can hit twice, but the return deals 55% of outbound damage, can be parried to end the flight, and must finish before a new throw. Spread attacks can hit with multiple projectiles.
+Health damage is 30% of the raw value. The balance table and difficulty results below were measured at the previous 35% setting. Reach excludes the target hitbox and lists grounded lunges separately. The cooldown column excludes windup, travel, charge, and whiff recovery. Returning shots can hit twice, but the return deals 55% of outbound damage, can be parried to end the flight, and must finish before a new throw. Spread attacks can hit with multiple projectiles.
 
 The previous release accepted Spring Glove below 40% overall. Combat v2 targets at least 19/21 overall within 40–60% and at most two matchups per arena outside 15–85%. After three passes, Rooftop reached **18/21 overall, 200/210 pairwise** and Meteor Ridge **16/21 overall, 207/210 pairwise**; both missed the target.
 

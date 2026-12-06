@@ -5,7 +5,7 @@ export { WIDTH, HEIGHT, GROUND } from './arenas.js';
 const GRAVITY = 1430;
 const MIN_X = 42;
 const MAX_X = WIDTH - MIN_X;
-export const DAMAGE_SCALE = .35;
+export const DAMAGE_SCALE = .30;
 export const RETURN_DAMAGE_SCALE = .55;
 export const PARRY_WINDOW = .15;
 export const attackWindup = (weapon, superMove = false) =>

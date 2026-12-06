@@ -171,9 +171,10 @@ test('Shield protects in front, bubble protects everywhere and recharges, thorns
     advance(game, .16, [CONTROLS[1].defend]);
     game.hit(a, b, 10, a.x);
     if (defense.id === 'shield') {
-      assert.ok(b.health > 97 && b.health < 100);
+      const guardedHealth = 100 - 10 * .22 * DAMAGE_SCALE;
+      assert.equal(b.health, guardedHealth);
       game.hit(a, b, 10, b.x + 40);
-      assert.ok(b.health < 96);
+      assert.equal(b.health, guardedHealth - 10 * DAMAGE_SCALE);
     } else if (defense.id === 'bubble') {
       game.hit(a, b, 10, b.x + 40);
       assert.equal(b.health, 100);
