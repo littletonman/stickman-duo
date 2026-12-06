@@ -1,5 +1,6 @@
 import { CONTROLS, PICKUPS } from './data.js';
 import { ROOM_ALPHABET, SOUND_EVENTS, decodeLoadout, keyBit } from './online-protocol.js';
+import { chooseArena, platformsAt } from './arenas.js';
 
 const randomHex = () => [...crypto.getRandomValues(new Uint8Array(16))].map(n => n.toString(16).padStart(2, '0')).join('');
 export const randomCode = () => [...crypto.getRandomValues(new Uint8Array(4))].map(n => ROOM_ALPHABET[n % ROOM_ALPHABET.length]).join('');
@@ -105,9 +106,17 @@ export class OnlineRoom {
       const x = last.x + (p.x - last.x) * blend;
       const localMotion = i === 1 && view.phase === 'play' && this.bothConnected && this.keys
         ? (Number(Boolean(this.keys & keyBit(CONTROLS[0].right))) - Number(Boolean(this.keys & keyBit(CONTROLS[0].left)))) * 11 : 0;
-      return {...p, x: Math.max(42, Math.min(1078, x + localMotion)), y: last.y + (p.y - last.y) * blend};
+      const edge = view.arena.walls ? 42 : -180;
+      return {...p, x: Math.max(edge, Math.min(1120 - edge, x + localMotion)), y: last.y + (p.y - last.y) * blend,
+        lean: (last.lean ?? 0) + ((p.lean ?? 0) - (last.lean ?? 0)) * blend};
     });
-    return {...view, players};
+    const time = before.view.time + (view.time - before.view.time) * blend;
+    const hazards = view.hazards.map(rock => {
+      const last = before.view.hazards.find(h => h.x === rock.x);
+      return last && last.warning <= 0 && rock.warning <= 0
+        ? {...rock, y: last.y + (rock.y - last.y) * blend} : rock;
+    });
+    return {...view, time, hazards, players, platforms: platformsAt(view.arena, time)};
   }
 
   leave() {
@@ -119,12 +128,12 @@ export class OnlineRoom {
 }
 
 export function packSnapshot(game, sounds = []) {
-  const {players, projectiles, crates, effects, round, time, phase, timer, winner, notice} = game;
+  const {players, projectiles, crates, effects, hazards, arena, round, time, phase, timer, winner, notice} = game;
   return {
     players: players.map(({weapon, defense, color, ...rest}) => rest),
     projectiles: projectiles.map(({owner, struck, ...rest}) => ({...rest, owner: owner.i})),
     crates: crates.map(({type, ...rest}) => ({...rest, type: type.id})),
-    effects, round, time, phase, timer, winner: winner?.i ?? null, notice, sounds,
+    effects, hazards, arena: arena.id, round, time, phase, timer, winner: winner?.i ?? null, notice, sounds,
   };
 }
 
@@ -137,5 +146,7 @@ export function unpackSnapshot(frame, roster) {
   const players = frame.players.map((p, i) => ({...p, ...roster[i], i}));
   const crates = frame.crates.map(c => ({...c, type: PICKUPS.find(p => p.id === c?.type)})).filter(c => c.type);
   const projectiles = frame.projectiles.filter(s => [0, 1].includes(s?.owner)).map(s => ({...s, owner: players[s.owner]}));
-  return {...frame, players, crates, projectiles, winner: players[frame.winner] ?? null};
+  const arena = chooseArena(frame.arena);
+  const hazards = Array.isArray(frame.hazards) ? frame.hazards : [];
+  return {...frame, arena, hazards, platforms: platformsAt(arena, frame.time), players, crates, projectiles, winner: players[frame.winner] ?? null};
 }

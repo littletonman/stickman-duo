@@ -1,4 +1,5 @@
 import { ROOM_CODE, decodeLoadout, defaultLoadout, encodeLoadout, validInput } from './site/online-protocol.js';
+import { ARENA_CHOICES, DEFAULT_ARENA, chooseArena } from './site/arenas.js';
 
 const RECONNECT_MS = 30_000;
 const JOIN_MS = 8_000;
@@ -49,11 +50,11 @@ export class FightRoom {
   }
 
   publish() {
-    const {seats, phase, match} = this.room;
+    const {seats, phase, match, arenaChoice = DEFAULT_ARENA, arena = DEFAULT_ARENA} = this.room;
     const players = seats.map((seat, i) => seat && {
       loadout: seat.loadout, ready: seat.ready, connected: this.sockets.has(i),
     });
-    for (const [slot, socket] of this.sockets) this.send(socket, {type: 'state', slot, players, phase, match});
+    for (const [slot, socket] of this.sockets) this.send(socket, {type: 'state', slot, players, phase, match, arenaChoice, arena});
   }
 
   async save() {
@@ -152,15 +153,20 @@ export class FightRoom {
     if (m.type === 'lobby') {
       this.reset();
     } else if (m.type === 'loadout' && phase === 'lobby') {
-      const loadout = decodeLoadout(m.loadout);
+      const loadout = decodeLoadout(['weapon', 'defense', 'color'].includes(m.pick)
+        ? {...seats[slot].loadout, [m.pick]: m.value} : m.loadout);
       if (!loadout) return;
       seats[slot].loadout = encodeLoadout(loadout);
       seats[slot].ready = false;
+    } else if (m.type === 'arena' && slot === 0 && phase === 'lobby' && ARENA_CHOICES.some(a => a.id === m.arena)) {
+      this.room.arenaChoice = m.arena;
+      seats.forEach(seat => { if (seat) seat.ready = false; });
     } else if (m.type === 'ready' && phase !== 'playing' && typeof m.ready === 'boolean') {
       seats[slot].ready = m.ready;
       if (this.sockets.size === 2 && seats.every(seat => seat?.ready)) {
         this.room.phase = 'playing';
         this.room.match = crypto.randomUUID();
+        this.room.arena = chooseArena(this.room.arenaChoice).id;
         delete this.room.final;
         seats.forEach(seat => { seat.ready = false; });
       }
@@ -177,6 +183,7 @@ export class FightRoom {
       if (guest) this.reject(guest, 'ended');
       this.sockets.clear();
       this.room.seats[1] = null;
+      delete this.room.arenaChoice;
     }
   }
 

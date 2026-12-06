@@ -1,5 +1,6 @@
 import { ICONS } from './data.js';
 import { WIDTH, HEIGHT, GROUND } from './game.js';
+import { chooseArena } from './arenas.js';
 
 const paths = Object.fromEntries(Object.entries(ICONS).map(([key, value]) => [key, new Path2D(value)]));
 
@@ -47,24 +48,33 @@ export function drawFighter(g, p, t) {
     g.setLineDash([]);
   }
   g.translate(x, y);
+  if (p.dash) {
+    const dir = p.dashDir;
+    for (let i = 0; i < 3; i++) line(g, p.color + '63', 3, [-dir * (29 + i * 8), -19 - i * 18], [-dir * (65 + i * 12), -19 - i * 18]);
+  }
+  g.translate(0, -42);
+  g.rotate((p.lean ?? 0) + (p.health <= 0 ? 1.28 : 0));
+  g.translate(0, 42);
   g.scale(p.face, 1);
-  if (p.health <= 0) { g.rotate(1.28); g.scale(.77, .77); g.globalAlpha = .55; }
+  if (p.health <= 0) { g.scale(.77, .77); g.globalAlpha = .55; }
   if (p.dodge) g.scale(1.14, .68);
   else if (p.crouch) g.scale(1, .65);
   const bob = p.crouch ? 0 : Math.sin(t * 6) * 2;
-  line(g, shade, 7, [0, -38], [-16 + walking, -18], [-19 + walking, -2]);
-  line(g, glow, 7, [0, -38], [14 - walking, -19], [21 - walking, -2]);
-  line(g, shade, 6, [-2, -66 + bob], [-16, -53], [-15, -42]);
+  const flying = p.groundId === -1 ? Math.min(1, Math.abs(p.vy) / 430) : 0;
+  const loose = (p.flail ?? 0) * Math.sin(t * 22);
+  line(g, shade, 7, [0, -38], [-16 + walking - loose * 15, -18 - flying * 10], [-19 + walking - loose * 18, -2 - flying * 24]);
+  line(g, glow, 7, [0, -38], [14 - walking + loose * 7, -19 - flying * 16], [21 - walking + loose * 14, -2 - flying * 8]);
+  line(g, shade, 6, [-2, -66 + bob], [-16 - flying * 10, -53 - loose * 13], [-15 - flying * 20, -42 - loose * 26]);
   line(g, glow, 8, [0, -38], [-2, -68 + bob]);
   oval(g, -2, -81 + bob, 14, 15, '#171a28', glow, 5);
   line(g, glow, 2.5, [3, -82 + bob], [9, -82 + bob]);
-  const handX = p.charging ? 8 : p.guarding ? 17 : 20 + swing * 22;
-  const handY = p.charging ? -66 : p.guarding ? -53 : -50 - swing * 18;
+  const handX = p.charging ? 8 : p.guarding ? 17 : 20 + swing * 22 + loose * 9;
+  const handY = p.charging ? -66 : p.guarding ? -53 : -50 - swing * 18 + loose * 15;
   line(g, glow, 6, [-1, -65 + bob], [9, -54], [handX, handY]);
   if (p.guarding || p.bubble) {
     glyph(g, p.defense.icon, 24, -53, p.defense.id === 'shield' ? 38 : 32, glow, 1.6);
   } else {
-    const size = p.weapon.id === 'sword' || p.weapon.id === 'spear' ? 48 : 33;
+    const size = ['sword', 'spear', 'hammer'].includes(p.weapon.id) ? 48 : 33;
     glyph(g, p.weapon.icon, handX + size * .34, handY - size * .27, size, glow, 1.55);
   }
   if (p.charging) {
@@ -97,15 +107,15 @@ export function drawPreview(canvas, loadout, i) {
   g.restore();
 }
 
-function backdrop() {
+function backdrop(arena) {
   const canvas = document.createElement('canvas');
   canvas.width = WIDTH;
   canvas.height = HEIGHT;
   const g = canvas.getContext('2d');
   const sky = g.createLinearGradient(0, 0, 0, GROUND);
-  sky.addColorStop(0, '#151a31');
-  sky.addColorStop(.63, '#303255');
-  sky.addColorStop(1, '#5d4a65');
+  sky.addColorStop(0, arena.sky[0]);
+  sky.addColorStop(.63, arena.sky[1]);
+  sky.addColorStop(1, arena.sky[2]);
   g.fillStyle = sky;
   g.fillRect(0, 0, WIDTH, HEIGHT);
   for (let i = 0; i < 100; i++) {
@@ -115,7 +125,7 @@ function backdrop() {
     g.fillRect(x, y, i % 5 ? 1.5 : 3, i % 5 ? 1.5 : 3);
   }
   oval(g, 557, 323, 119, 119, '#f4a78c13');
-  oval(g, 557, 323, 102, 102, '#ffb19d', '#ffd1ae80', 3);
+  oval(g, 557, 323, 102, 102, arena.sun, '#ffd1ae80', 3);
   g.save();
   g.beginPath();
   g.arc(557, 323, 101, 0, Math.PI * 2);
@@ -125,7 +135,7 @@ function backdrop() {
     g.fillRect(442, 315 + i * 12, 230, 3 + i * .8);
   }
   g.restore();
-  for (const [layer, color] of ['#35344e', '#25283e', '#1b2032'].entries()) {
+  if (arena.scene === 'city') for (const [layer, color] of ['#35344e', '#25283e', '#1b2032'].entries()) {
     for (let i = 0, x = -17; x < WIDTH; i++) {
       const w = 24 + ((i * 17 + layer * 13) % 54);
       const h = 16 + ((i * 29 + layer * 36) % 101);
@@ -142,30 +152,86 @@ function backdrop() {
       x += w + 6 + ((i + layer) % 4) * 7;
     }
   }
-  g.fillStyle = '#181b29';
-  g.fillRect(0, GROUND, WIDTH, HEIGHT - GROUND);
-  g.fillStyle = '#38374d';
-  g.fillRect(0, GROUND, WIDTH, 14);
-  g.fillStyle = '#f8b78f';
-  g.fillRect(0, GROUND, WIDTH, 2);
-  g.fillStyle = '#ffcf9d';
-  for (let x = 12; x < WIDTH; x += 52) g.fillRect(x, GROUND + 7, 23, 2);
-  g.strokeStyle = '#fff1';
-  g.lineWidth = 1;
-  for (let x = -600; x < WIDTH + 600; x += 56) line(g, '#fff1', 1, [x, GROUND + 14], [WIDTH / 2 + (x - WIDTH / 2) * 1.6, HEIGHT]);
-  for (const y of [GROUND + 22, GROUND + 34, GROUND + 53, GROUND + 83]) line(g, '#fff1', 1, [0, y], [WIDTH, y]);
+  if (arena.scene === 'sky') {
+    for (let i = 0; i < 14; i++) {
+      const x = (i * 191 + 41) % WIDTH;
+      const y = 180 + (i * 67) % 350;
+      oval(g, x, y, 80 + i % 4 * 20, 12 + i % 3 * 5, '#caf1ed27');
+      oval(g, x + 26, y - 12, 51, 12, '#daf6ef22');
+    }
+  }
+  if (arena.scene === 'ridge') {
+    for (const [layer, color] of ['#693c52', '#4d2b40', '#352738'].entries()) {
+      g.beginPath();
+      g.moveTo(0, HEIGHT);
+      for (let i = 0; i <= 18; i++) {
+        g.lineTo(i * 63, 354 + layer * 42 - ((i * 31 + layer * 53) % 93));
+      }
+      g.lineTo(WIDTH + 30, HEIGHT);
+      g.fillStyle = color;
+      g.fill();
+    }
+  }
   return canvas;
+}
+
+function drawSurface(g, p, arena) {
+  const {x, y, w} = p;
+  const moving = p.dx || p.dy;
+  const h = p.tall ? HEIGHT - y + 1 : 16;
+  if (moving) {
+    line(g, arena.ledge + '40', 2, [x + w / 2, y - 36], [x + w / 2, y + 40]);
+    glyph(g, 'lifts', x + w / 2, y + 27, 20, arena.ledge + 'a5');
+  }
+  g.fillStyle = p.tall ? '#191e2c' : '#23283b';
+  g.fillRect(x, y, w, h);
+  g.fillStyle = arena.ledge;
+  g.fillRect(x, y, w, 3);
+  g.fillStyle = arena.ledge + '55';
+  for (let dx = 8; dx < w - 8; dx += 19) g.fillRect(x + dx, y + 7, Math.min(11, w - dx - 4), 2);
+  if (p.tall) {
+    for (let dx = 18; dx < w - 4; dx += 44) line(g, arena.ledge + '19', 1, [x + dx, y + 13], [x + dx + 9, HEIGHT]);
+    line(g, arena.ledge + '55', 2, [x + 1, y + 3], [x + 1, y + 22]);
+    line(g, arena.ledge + '55', 2, [x + w - 1, y + 3], [x + w - 1, y + 22]);
+  }
+}
+
+function drawHazard(g, rock, platforms, time) {
+  const target = platforms.filter(p => rock.x >= p.x && rock.x <= p.x + p.w).sort((a, b) => a.y - b.y)[0]?.y ?? GROUND;
+  if (rock.warning > 0) {
+    const pulse = .62 + Math.sin(time * 17) * .24;
+    g.save();
+    g.globalAlpha = pulse;
+    const glow = g.createLinearGradient(0, 95, 0, target);
+    glow.addColorStop(0, '#ff8f6400');
+    glow.addColorStop(1, '#ff8f6465');
+    g.fillStyle = glow;
+    g.fillRect(rock.x - 27, 95, 54, target - 95);
+    oval(g, rock.x, target, 32, 8, '#ff8f6490', '#ffd275', 2);
+    glyph(g, 'meteor', rock.x, target - 30, 32, '#ffd275', 2);
+    g.restore();
+  } else {
+    line(g, '#ff8c613a', 40, [rock.x, rock.y - 60], [rock.x, rock.y]);
+    oval(g, rock.x, rock.y, rock.radius, rock.radius, '#ee8a59', '#ffe183', 3);
+    oval(g, rock.x - 8, rock.y + 4, 7, 5, '#aa4d48');
+    oval(g, rock.x + 9, rock.y - 9, 5, 4, '#b45348');
+  }
 }
 
 export function createRenderer(canvas) {
   const g = canvas.getContext('2d');
-  const background = backdrop();
+  const backgrounds = new Map();
   return game => {
-    g.drawImage(background, 0, 0);
+    const arena = game.arena ?? chooseArena();
+    if (!backgrounds.has(arena.id)) backgrounds.set(arena.id, backdrop(arena));
+    g.drawImage(backgrounds.get(arena.id), 0, 0);
     g.lineCap = 'round';
     g.lineJoin = 'round';
+    for (const platform of game.platforms) drawSurface(g, platform, arena);
+    for (const hazard of game.hazards) drawHazard(g, hazard, game.platforms, game.time);
     for (const p of game.players) {
-      oval(g, p.x, GROUND + 4, 30, 5, p.color + (p.y < GROUND - 10 ? '30' : '78'));
+      const ground = game.platforms.filter(s => s.y >= p.y - 1 && p.x >= s.x && p.x <= s.x + s.w).sort((a, b) => a.y - b.y)[0];
+      if (ground) oval(g, p.x, ground.y + 3, 23, 4, p.color + (p.y < ground.y - 10 ? '30' : '78'));
       drawFighter(g, p, game.time);
     }
     for (const shot of game.projectiles) {
@@ -178,6 +244,10 @@ export function createRenderer(canvas) {
       else if (shot.type === 'ice') {
         oval(g, 0, 0, shot.radius * .75, shot.radius * .75, '#9af3ff44', color, 2);
         glyph(g, 'ice', 0, 0, shot.radius * 1.2, '#e0fcff');
+      } else if (['slingshot', 'spark', 'paint', 'fan'].includes(shot.type)) {
+        const tint = {slingshot: '#ffdc85', spark: '#fff18c', paint: ['#fd83c8', '#7ae4dd', '#ac9aff'][Math.abs(Math.round(shot.vy)) % 3], fan: '#c6ffe8'}[shot.type];
+        oval(g, 0, 0, shot.radius, shot.type === 'fan' ? shot.radius * .54 : shot.radius, tint + '4d', tint, 2.4);
+        if (shot.type === 'fan' || shot.type === 'spark') glyph(g, shot.type, 0, 0, shot.radius * 1.25, tint, 2);
       } else {
         line(g, color + '60', 7, [-27, 0], [0, 0]);
         line(g, color, shot.type === 'bow' ? 3 : 6, [shot.type === 'bow' ? -19 : -5, 0], [8, 0]);

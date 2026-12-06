@@ -2,7 +2,9 @@ import { COLORS, CONTROLS, DEFENSE, KEY_GROUPS, OFFENSE, PICKUPS, icon } from '.
 import { Game } from './game.js';
 import { createRenderer, drawPreview } from './render.js';
 import { OnlineRoom, modeCopy, packSnapshot, randomCode } from './online.js';
-import { ROOM_CODE, decodeLoadout, keyBit, mergeRemoteKeys } from './online-protocol.js';
+import { ROOM_CODE, decodeLoadout, encodeLoadout, keyBit, mergeRemoteKeys } from './online-protocol.js';
+import { DEFAULT_ARENA } from './arenas.js';
+import { createArenaPicker, createLoadoutPicker, navigatePicker } from './picker.js';
 
 const $ = id => document.getElementById(id);
 const loadouts = [
@@ -16,56 +18,27 @@ const playerLabel = i => `<strong class="player-label p${i + 1}"><span>P${i + 1}
 
 $('loadouts').innerHTML = loadouts.map((p, i) => `
   <article id="player-${i}" class="loadout p${i + 1}" style="--player:${p.color}">
-    <header class="player-head">${playerLabel(i)}<span>${i ? 'ARROWS + PUNCTUATION' : 'WASD + FGH'}</span></header>
-    <div class="player-body">
-      <div class="portrait">
-        <canvas width="170" height="142" class="portrait-canvas" aria-hidden="true"></canvas>
-        <div class="swatches" role="group" aria-label="Player ${i + 1} color">${COLORS.map(c =>
-          `<button type="button" class="swatch" style="--swatch:${c.value}" aria-label="${c.name}" title="${c.name}" aria-pressed="${c.value === p.color}" data-color="${c.value}"></button>`).join('')}</div>
-      </div>
-      <div class="gear">
-        <div class="gear-row">
-          <span class="gear-icon weapon-icon"></span>
-          <div class="gear-content"><label for="weapon-${i}">OFFENSE</label>
-          <select id="weapon-${i}">${OFFENSE.map(w => `<option value="${w.id}" ${w === p.weapon ? 'selected' : ''}>${w.name}</option>`).join('')}</select></div>
-          <span class="gear-tag weapon-tag"></span>
-        </div>
-        <div class="gear-row">
-          <span class="gear-icon defense-icon"></span>
-          <div class="gear-content"><label for="defense-${i}">DEFENSE</label>
-          <select id="defense-${i}">${DEFENSE.map(w => `<option value="${w.id}" ${w === p.defense ? 'selected' : ''}>${w.name}</option>`).join('')}</select></div>
-          <span class="gear-tag defense-tag"></span>
-        </div>
-        <div class="super-label">${icon('power', 14)} <span>SUPER</span> <strong></strong></div>
-      </div>
-    </div>
+    <header class="player-head">${playerLabel(i)}<span>${i ? 'ARROWS · , TO PICK' : 'WASD · F TO PICK'}</span></header>
+    <div id="local-picker-${i}"></div>
   </article>`).join('');
 $('key-guide').innerHTML = loadouts.map((_, i) => `<div>${playerLabel(i)}<div class="keys">${keyMarkup(i)}</div></div>`).join('');
 $('pickup-list').innerHTML = PICKUPS.map(type =>
   `<div><span style="color:${type.color}">${icon(type.icon)}</span><p><strong>${type.name}</strong><br>${type.description}</p></div>`).join('');
 
 for (const [i, p] of loadouts.entries()) {
-  const card = $(`player-${i}`);
-  const canvas = card.querySelector('canvas');
-  const refresh = () => {
-    card.style.setProperty('--player', p.color);
-    for (const [slot, object] of [['weapon', p.weapon], ['defense', p.defense]]) {
-      card.querySelector(`.${slot}-icon`).innerHTML = icon(object.icon, 23);
-      card.querySelector(`.${slot}-tag`).textContent = object.tag;
-      $(`${slot}-${i}`).title = object.description;
-    }
-    card.querySelector('.super-label strong').textContent = p.weapon.super;
-    for (const button of card.querySelectorAll('.swatch')) button.setAttribute('aria-pressed', button.dataset.color === p.color);
-    drawPreview(canvas, p, i);
-  };
-  card.addEventListener('click', event => {
-    const button = event.target.closest('.swatch');
-    if (button) { p.color = button.dataset.color; refresh(); }
+  const refresh = createLoadoutPicker($(`local-picker-${i}`), (slot, value) => {
+    Object.assign(p, decodeLoadout({...encodeLoadout(p), [slot]: value}));
+    $(`player-${i}`).style.setProperty('--player', p.color);
+    refresh(p, i);
   });
-  $(`weapon-${i}`).addEventListener('change', event => { p.weapon = OFFENSE.find(w => w.id === event.target.value); refresh(); });
-  $(`defense-${i}`).addEventListener('change', event => { p.defense = DEFENSE.find(w => w.id === event.target.value); refresh(); });
-  refresh();
+  refresh(p, i);
 }
+let localArena = DEFAULT_ARENA;
+const refreshLocalArena = createArenaPicker($('local-arena'), value => {
+  localArena = value;
+  refreshLocalArena(value);
+});
+refreshLocalArena(localArena);
 
 const notes = {
   attack: [340, 158, .085, 'triangle', .035],
@@ -78,6 +51,7 @@ const notes = {
   super: [245, 910, .4, 'triangle', .075],
   fight: [329, 659, .27, 'triangle', .075],
   round: [580, 280, .45, 'sine', .09],
+  hazard: [250, 93, .46, 'triangle', .07],
 };
 let sound;
 let muted = false;
@@ -139,7 +113,7 @@ function startBattle(selected = loadouts) {
   game = new Game(selected, {emit: name => {
     play(name);
     if (isOnline) sounds.push(name);
-  }});
+  }, arena: isOnline ? online.state.arena : localArena});
   paused = false;
   roundLabel = '';
   accumulator = 0;
@@ -151,6 +125,7 @@ function startBattle(selected = loadouts) {
   $('pause').disabled = false;
   $('pause').hidden = isOnline;
   $('online-badge').hidden = !isOnline;
+  $('arena-name').textContent = game.arena.name.toUpperCase();
   if (isOnline) $('online-badge').textContent = `ONLINE · P${online.state.slot + 1}`;
   $('online-battle-tip').hidden = !isOnline;
   $('local-battle-tip').hidden = isOnline;
@@ -221,7 +196,7 @@ function drawBattle() {
   const text = game.phase === 'intro' ? (game.timer > .63 ? `ROUND ${game.round}` : 'FIGHT!')
     : game.phase === 'result' ? (game.winner ? `PLAYER ${game.winner.i + 1} TAKES IT` : 'DOUBLE K.O. · RETRY') : '';
   if (text !== roundLabel) { $('round-text').textContent = text; roundLabel = text; }
-  const notice = game.phase === 'play' ? game.notice : null;
+  const notice = game.phase === 'play' || game.phase === 'result' ? game.notice : null;
   $('stage').parentElement.dataset.notice = notice?.text ?? '';
   if (notice) $('stage').parentElement.style.setProperty('--notice', notice.color);
   if (game.phase === 'over' && $('overlay').hidden && (!networked() || online.bothConnected)) {
@@ -268,6 +243,16 @@ $('resume').addEventListener('click', () => {
 document.addEventListener('keydown', event => {
   const {code, repeat, target} = event;
   if (!game) {
+    if (!$('setup').hidden && !target.closest('input, select, summary, #local-arena')) {
+      for (const [i, keys] of CONTROLS.entries()) {
+        const matches = {left: keys.left, right: keys.right, up: keys.jump, down: keys.down, pick: keys.attack};
+        const intent = Object.keys(matches).find(action => matches[action] === code);
+        if (!intent || (intent === 'pick' && repeat)) continue;
+        event.preventDefault();
+        navigatePicker($(`local-picker-${i}`), intent, target);
+        return;
+      }
+    }
     if (!$('setup').hidden && code === 'Enter' && !repeat && !target.closest('select, button, summary, a, input')) {
       event.preventDefault();
       startBattle();
@@ -315,20 +300,13 @@ const messageFor = {
   invalid: 'Could not join this room. Please try again.',
   timeout: 'Joining timed out. Please try again.',
 };
-const roomMenu = {
-  weapon: [$('online-weapon'), OFFENSE],
-  defense: [$('online-defense'), DEFENSE],
-  color: [$('online-color'), COLORS],
-};
-for (const [slot, [select, list]] of Object.entries(roomMenu)) {
-  select.replaceChildren(...list.map(item => new Option(item.name, item.id ?? item.value)));
-  select.addEventListener('change', () => {
-    if (online?.status !== 'connected') return;
-    const loadout = Object.fromEntries(Object.entries(roomMenu).map(([name, [field]]) => [name, field.value]));
-    online.send('loadout', {loadout});
-    select.title = list.find(item => (item.id ?? item.value) === loadout[slot])?.description ?? '';
-  });
-}
+const refreshOnlinePicker = createLoadoutPicker($('online-picker'), (slot, value) => {
+  if (online?.status !== 'connected') return;
+  online.send('loadout', {pick: slot, value});
+});
+const refreshOnlineArena = createArenaPicker($('online-arena'), arena => {
+  if (online?.status === 'connected') online.send('arena', {arena});
+});
 
 function setRoomUrl(code) {
   const url = new URL(location.href);
@@ -401,13 +379,10 @@ function updateLobby() {
   $('room-link').value = setRoomUrl(online.code).href;
   $('your-seat').textContent = `P${slot + 1} · ${self.ready ? 'READY' : 'EDITING'}`;
   $('their-seat').textContent = peer?.connected ? `P${2 - slot} · ${peer.ready ? 'READY' : 'EDITING'}` : 'OPEN SEAT';
-  for (const [item, [select]] of Object.entries(roomMenu)) {
-    select.disabled = status !== 'connected' || self.ready;
-    select.value = self.loadout[item];
-  }
+  refreshOnlinePicker(mine, slot, status !== 'connected' || self.ready);
+  refreshOnlineArena(online.state.arenaChoice ?? DEFAULT_ARENA, status !== 'connected' || slot !== 0 || self.ready);
   $('ready-room').disabled = status !== 'connected';
   $('ready-room').textContent = self.ready ? 'Not ready' : 'Ready';
-  drawPreview($('your-portrait'), mine, slot);
   if (theirs) drawPreview($('their-portrait'), theirs, 1 - slot);
   $('their-portrait').hidden = !theirs;
   $('their-loadout').textContent = theirs ? `${theirs.weapon.name}\n${theirs.defense.name}\n${COLORS.find(c => c.value === theirs.color).name}` : 'Share the code to invite a friend.';

@@ -13,11 +13,13 @@ A cartoon arena duel for two players on one laptop. No account, controller, or n
 | Defend | G | . |
 | Super | H | / |
 
-Tap dodge to duck out of the way; keep holding to crouch. For the Bow, hold attack to charge and release to fire. Dealing and taking damage fills the super meter. Grab falling crates for boosts, but watch out for the red prank crate. Press Esc or P to pause.
+Pick from 13 illustrated weapons and three defenses. In local setup, P1 uses WASD and F to pick cards, and P2 uses the arrows and comma. The shared arena cards also support Tab and Enter. Pick a map or choose Random.
+
+Jump again in the air, or double-tap left or right to dash in that direction. Tap dodge to duck out of the way; keep holding to crouch. Heavy hits can launch you, and falling off a cliff loses the round. The Rooftop has no cliffs; Sky Bridges has gaps, Liftworks has moving platforms, and Meteor Ridge marks a danger zone before each meteor falls. Grab falling crates for boosts, but watch out for the red prank crate. For the Bow, hold attack to charge and release to fire. Dealing and taking damage fills the super meter. Press Esc or P to pause local play.
 
 ## Play online
 
-On two computers, open **Play Online**. One player selects **Create room** and shares the four-character code or room link. The other opens the link or enters the code in **Join room**. Pick your own fighter and press **Ready**; the match starts when both players are ready. **Both** players use WASD to move, jump and dodge, and F, G and H to attack, defend and use a super. The room accepts exactly two players; after a match, both choose **Rematch** to play again.
+On two computers, open **Play Online**. One player selects **Create room** and shares the four-character code or room link. The other opens the link or enters the code in **Join room**. Pick your own fighter; the host also picks the arena. Press **Ready**; the match starts when both players are ready. **Both** players use WASD to move, jump and dodge, and F, G and H to attack, defend and use a super. The room accepts exactly two players; after a match, both choose **Rematch** to play again.
 
 Online play requires an internet connection, and the creator's browser runs the fight. If a connection drops, the game waits up to 30 seconds for that tab to reconnect. Refreshing or reopening a tab returns both players to the lobby instead of resuming the fight. Local two-player mode remains available offline.
 

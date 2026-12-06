@@ -1,8 +1,9 @@
-const CACHE = 'stickman-duo-v5';
+const CACHE = 'stickman-duo-v6';
 const SHELL = new URL('./', self.location).href;
 const ASSETS = new Set([
   './', './style.css', './main.js', './data.js', './game.js', './render.js',
   './online.js', './online-protocol.js',
+  './arenas.js', './picker.js',
   './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png',
 ].map(path => new URL(path, self.location).href));
 

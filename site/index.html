@@ -29,6 +29,7 @@
         <p class="keyboard-notice"><strong>Play on a computer with a keyboard.</strong> Stickman Duo is made for two players on one physical keyboard. There are no touch controls.</p>
         <div class="section-label"><h2>BUILD YOUR FIGHTER</h2><span>01 / LOADOUT</span></div>
         <div id="loadouts" class="loadouts"></div>
+        <div id="local-arena"></div>
         <div class="start-row">
           <span class="start-hint"><kbd>ENTER</kbd> to start</span>
           <button id="start" class="primary" type="button">Enter the arena <span aria-hidden="true">↗</span></button>
@@ -70,14 +71,7 @@
             <div class="room-loadouts">
               <section class="room-player">
                 <h2>Your fighter <span id="your-seat" class="kicker"></span></h2>
-                <div class="room-fighter">
-                  <canvas id="your-portrait" width="170" height="142" aria-hidden="true"></canvas>
-                  <div class="room-selects">
-                    <label>OFFENSE <select id="online-weapon"></select></label>
-                    <label>DEFENSE <select id="online-defense"></select></label>
-                    <label>COLOR <select id="online-color"></select></label>
-                  </div>
-                </div>
+                <div id="online-picker"></div>
               </section>
               <section class="room-player">
                 <h2>Opponent <span id="their-seat" class="kicker"></span></h2>
@@ -87,6 +81,7 @@
                 </div>
               </section>
             </div>
+            <div id="online-arena"></div>
             <div class="room-actions">
               <button id="ready-room" class="primary" type="button">Ready</button>
               <button id="leave-room" class="plain" type="button">Leave room</button>
@@ -97,7 +92,7 @@
       <section id="battle" aria-label="Arena" hidden>
         <div class="battle-header">
           <button id="back" class="plain" type="button">← Loadouts</button>
-          <span class="kicker">THE ROOFTOP</span>
+          <span id="arena-name" class="kicker">THE ROOFTOP</span>
           <button id="pause" class="plain" type="button">Ⅱ Pause</button>
           <span id="online-badge" class="kicker" hidden></span>
         </div>
@@ -118,8 +113,8 @@
           </div>
         </div></div>
         <div id="battle-keys" class="battle-keys"></div>
-        <p id="local-battle-tip" class="battle-tip">Grab falling crates for a boost. <kbd>ESC</kbd> or <kbd>P</kbd> to pause.</p>
-        <p id="online-battle-tip" class="battle-tip" hidden>Grab falling crates for a boost. Both players use WASD + F / G / H.</p>
+        <p id="local-battle-tip" class="battle-tip">Jump twice. Double-tap a direction to dash. <kbd>ESC</kbd> or <kbd>P</kbd> to pause.</p>
+        <p id="online-battle-tip" class="battle-tip" hidden>Jump twice. Double-tap to dash. Both players use WASD + F / G / H.</p>
       </section>
     </main>
     <footer><span>STICKMAN DUO <b>✦</b> <span id="mode-tagline">ONE KEYBOARD, TWO FIGHTERS</span></span><span id="offline-status">OFFLINE SETUP…</span></footer>

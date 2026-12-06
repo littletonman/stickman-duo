@@ -4,7 +4,7 @@ export const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const ROOM_CODE = /^[A-HJ-NP-Z2-9]{4}$/;
 export const ACTIONS = Object.keys(CONTROLS[0]);
 export const INPUT_MASK = (1 << ACTIONS.length) - 1;
-export const SOUND_EVENTS = ['attack', 'hit', 'block', 'jump', 'dash', 'pickup', 'drop', 'super', 'fight', 'round'];
+export const SOUND_EVENTS = ['attack', 'hit', 'block', 'jump', 'dash', 'pickup', 'drop', 'super', 'fight', 'round', 'hazard'];
 
 export function decodeLoadout(value) {
   const weapon = OFFENSE.find(w => w.id === value?.weapon);

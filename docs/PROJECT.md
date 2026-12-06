@@ -7,15 +7,16 @@ Two kids sharing a laptop should be able to start a colorful, silly fighting gam
 ## Requirements
 
 - Two players share one browser and keyboard. Both can move, jump, crouch or dodge, attack, defend and activate a super.
-- Before a match, each player picks a color, one of seven offense weapons and one of three defensive items. All offense options include a different meter-powered super.
-- Falling crates grant health, stronger hits, faster movement, double jump, instant super, brief invincibility, or a prank hit.
+- Before a match, each player picks a color, one of 13 offense weapons and one of three defensive items using illustrated cards and color swatches. All offense options include a different meter-powered super.
+- Four arena choices plus Random: Rooftop, Sky Bridges, Liftworks, and Meteor Ridge. One-way platforms, moving lifts, fall knockouts, and warned meteors reward movement.
+- Falling crates grant health, stronger hits, faster movement, an extra midair jump, instant super, brief invincibility, or a prank hit.
 - Two round wins take the match. A double knockout replays that round. Players can pause, rematch or go back to loadouts.
 - English interface, synthesized sound with mute, and an offline-ready indicator. No network required after the first successful load.
 - Two computers can fight online in a private, two-seat room joined by a code or link. Both players use WASD + F/G/H, choose loadouts, and ready up before each match.
 
 ## Decisions
 
-- Dependency-free ES modules, Canvas for the fight and native HTML controls for selection. The fixed simulation timestep is independent of drawing.
+- Dependency-free ES modules, Canvas for the fight and native HTML buttons for selection. Lightweight custom physics handles gravity, platform collisions, dashes, double jumps and knockback; articulated poses react to momentum without simulating each limb as a separate rigid body.
 - The compact controls avoid the number pad. Laptop key rollover is a hardware limit; this game never assumes an individual keyboard supports every three- or four-key combination.
 - All game assets are local. A service worker precaches the game on HTTPS or localhost; the manifest lets compatible browsers install it. The source can also be served as-is from `site/`.
 - Use stylized effects and a foam Pop Pistol. Losing a round is a cartoon knockout, not a graphic injury.
@@ -26,8 +27,8 @@ Two kids sharing a laptop should be able to start a colorful, silly fighting gam
 
 ## Status
 
-- Implemented: loadouts, rooftop arena, weapons and supers, defenses, pickups, match loop, mute, pause and rematch.
+- Implemented: illustrated loadouts, four arenas, dash and double jump, impact poses, weapons and supers, defenses, pickups, match loop, mute, pause and rematch.
 - Implemented: installable/offline shell, local run script and static distribution.
-- Implemented: online rooms, shared loadouts, reconnection, online rematches and two-seat limit.
+- Implemented: online rooms, shared loadouts, host arena selection, synchronized hazards and poses, reconnection, online rematches and two-seat limit.
 - Hosted: [stickman.tianyuzhu.com](https://stickman.tianyuzhu.com/).
 - Pending: playtesting with children on multiple physical laptop keyboards.

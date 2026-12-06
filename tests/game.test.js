@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { COLORS, CONTROLS, DEFENSE, OFFENSE, PICKUPS } from '../site/data.js';
+import { ARENAS, chooseArena } from '../site/arenas.js';
 import { Game, GROUND } from '../site/game.js';
 
 const empty = () => ({held: new Set(), pressed: new Set(), released: new Set()});
@@ -39,7 +40,8 @@ test('both control sets act in the same frame and a dodge avoids damage', () => 
 
 for (const weapon of OFFENSE) {
   test(`${weapon.name} hits and charges meters; ${weapon.super} spends meter and hits harder`, () => {
-    const distance = {knife: 58, sword: 106, spear: 140, bow: 200, pistol: 220, boomerang: 160, ice: 200}[weapon.id];
+    const distance = {knife: 58, sword: 106, spear: 140, bow: 200, pistol: 220, boomerang: 160, ice: 200,
+      hammer: 78, gauntlet: 65, slingshot: 195, spark: 205, paint: 144, fan: 190}[weapon.id];
     const game = make(weapon, DEFENSE[0], distance);
     const [a, b] = game.players;
     press(game, CONTROLS[0].attack);
@@ -133,4 +135,86 @@ test('rounds reset health, a tie replays, and two wins end a best of three', () 
   assert.equal(game.phase, 'over');
   assert.equal(game.winner.i, 0);
   assert.deepEqual(game.players.map(p => p.wins), [2, 1]);
+});
+
+function enterArena(arena) {
+  const game = new Game([
+    {weapon: OFFENSE[0], defense: DEFENSE[0], color: COLORS[0].value},
+    {weapon: OFFENSE[1], defense: DEFENSE[1], color: COLORS[1].value},
+  ], {arena, random: () => .5});
+  advance(game, 1.65);
+  return game;
+}
+
+test('each arena has safe spawns and Random can choose distinct arenas', () => {
+  for (const arena of ARENAS) {
+    const game = enterArena(arena.id);
+    assert.equal(game.arena.id, arena.id);
+    for (const p of game.players) {
+      const surface = game.platforms[p.groundId];
+      assert.ok(p.x >= surface.x && p.x <= surface.x + surface.w);
+      assert.equal(p.y, surface.y);
+    }
+  }
+  assert.equal(chooseArena('random', () => 0).id, 'rooftop');
+  assert.equal(chooseArena('random', () => .99).id, 'meteor');
+});
+
+test('normal double jump resets on a platform; double-tapping dashes both ways', () => {
+  const game = enterArena('sky');
+  const [a] = game.players;
+  const keys = CONTROLS[0];
+  press(game, keys.jump);
+  advance(game, .14);
+  press(game, keys.jump);
+  assert.equal(a.jumps, 2);
+  advance(game, .15);
+  const speed = a.vy;
+  press(game, keys.jump);
+  assert.ok(a.vy > speed, 'a third jump needs the pickup');
+  press(game, keys.right);
+  advance(game, .08);
+  press(game, keys.right);
+  assert.ok(a.dash > 0 && a.vx > 650);
+  advance(game, .55);
+  press(game, keys.left);
+  advance(game, .08);
+  press(game, keys.left);
+  assert.ok(a.dash > 0 && a.vx < -650);
+});
+
+test('moving platforms carry standing fighters; walking into a cliff loses a round', () => {
+  const lifts = enterArena('lifts');
+  const [a] = lifts.players;
+  const lift = lifts.platforms[3];
+  Object.assign(a, {x: lift.x + 60, y: lift.y, groundId: lift.id});
+  advance(lifts, .28);
+  assert.equal(a.groundId, lift.id);
+  assert.ok(a.x > lift.x + 72 && a.y > lift.y + 3);
+  const sky = enterArena('sky');
+  advance(sky, 1.6, [CONTROLS[0].left]);
+  assert.equal(sky.phase, 'result');
+  assert.equal(sky.winner.i, 1);
+  assert.match(sky.notice.text, /Cliff fall/);
+});
+
+test('Meteor Ridge warns before the drop, and a meteor can knock out a stationary fighter', () => {
+  const game = enterArena('meteor');
+  const [, b] = game.players;
+  b.health = 40;
+  advance(game, 3.4);
+  assert.ok(game.hazards[0].warning > 0);
+  assert.equal(b.health, 40);
+  advance(game, 2.25);
+  assert.equal(game.phase, 'result');
+  assert.equal(game.winner.i, 0);
+});
+
+test('a heavy hit adds sideways velocity, lift, and an articulated impact pose', () => {
+  const game = enterArena('rooftop');
+  const [a, b] = game.players;
+  game.hit(a, b, 26, a.x);
+  assert.ok(b.knock > 200 && b.vy < -200 && b.spin > 1 && b.flail > .5);
+  advance(game, .08);
+  assert.ok(b.x > 838 && b.y < GROUND && b.lean > 0);
 });

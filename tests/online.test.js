@@ -56,11 +56,16 @@ test('a room has two seats, shares loadouts, and enforces host snapshots and gue
   const loadout = {...defaultLoadout(1), weapon: 'pistol'};
   await send(guest, 'loadout', {loadout});
   assert.deepEqual(host.messages.at(-1).players[1].loadout, loadout);
+  await send(guest, 'arena', {arena: 'sky'});
+  assert.equal(host.messages.at(-1).arenaChoice, 'rooftop');
+  await send(host, 'arena', {arena: 'meteor'});
+  assert.equal(guest.messages.at(-1).arenaChoice, 'meteor');
   await send(host, 'ready', {ready: true});
   assert.equal(room.room.phase, 'lobby');
   await send(guest, 'ready', {ready: true});
   const {match} = room.room;
   assert.equal(room.room.phase, 'playing');
+  assert.equal(guest.messages.at(-1).arena, 'meteor');
   const keys = {held: 1, pressed: 1, released: 0};
   await send(host, 'input', {match, keys});
   await send(guest, 'input', {match: 'stale', keys});
@@ -115,7 +120,9 @@ test('guest keyboard events map to fighter two and snapshots restore shared enti
   assert.deepEqual([...keys.pressed], ['ArrowRight', 'Comma']);
   assert.deepEqual([...keys.released], ['Comma']);
   const loadouts = [0, 1].map(i => decodeLoadout(defaultLoadout(i)));
-  const game = new Game(loadouts);
+  const game = new Game(loadouts, {arena: 'meteor'});
+  game.hazards.push({x: 540, y: 12, warning: 0, radius: 25});
+  game.players[1].lean = .4;
   game.drop(PICKUPS[0], 460);
   game.attack(game.players[1]);
   const snapshot = JSON.parse(JSON.stringify(packSnapshot(game, ['drop'])));
@@ -123,4 +130,7 @@ test('guest keyboard events map to fighter two and snapshots restore shared enti
   assert.equal(view.crates[0].type.id, 'heal');
   assert.equal(view.projectiles[0].owner, view.players[1]);
   assert.equal(view.players[1].weapon.id, 'bow');
+  assert.equal(view.arena.id, 'meteor');
+  assert.equal(view.hazards[0].x, 540);
+  assert.equal(view.players[1].lean, .4);
 });
