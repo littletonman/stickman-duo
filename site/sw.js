@@ -1,7 +1,8 @@
-const CACHE = 'stickman-duo-v3';
+const CACHE = 'stickman-duo-v4';
 const SHELL = new URL('./', self.location).href;
 const ASSETS = new Set([
   './', './style.css', './main.js', './data.js', './game.js', './render.js',
+  './online.js', './online-protocol.js',
   './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png',
 ].map(path => new URL(path, self.location).href));
 
@@ -25,6 +26,7 @@ self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith(new URL('./api/', self.location).pathname)) return;
   const key = event.request.mode === 'navigate' ? SHELL : url.href;
   if (!ASSETS.has(key)) return;
   event.respondWith((async () => {

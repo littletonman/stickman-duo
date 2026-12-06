@@ -1,0 +1,120 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {FightRoom} from '../room-worker.js';
+import {Game} from '../site/game.js';
+import {PICKUPS} from '../site/data.js';
+import {decodeLoadout, defaultLoadout, keyBit, mergeRemoteKeys} from '../site/online-protocol.js';
+import {packSnapshot, unpackSnapshot} from '../site/online.js';
+
+function setup() {
+  const sockets = [];
+  const saved = new Map();
+  let alarm = null, ready;
+  const ctx = {
+    blockConcurrencyWhile: fn => { ready = fn(); },
+    getWebSockets: () => sockets,
+    storage: {
+      get: async key => saved.get(key),
+      put: async (key, value) => saved.set(key, structuredClone(value)),
+      getAlarm: async () => alarm,
+      setAlarm: async deadline => { alarm = deadline; },
+      deleteAlarm: async () => { alarm = null; },
+    },
+  };
+  const room = new FightRoom(ctx);
+  function socket() {
+    const messages = [];
+    const ws = {
+      readyState: 1, messages, attachment: {pending: Date.now() + 8000},
+      close() { this.readyState = 3; },
+      send: raw => messages.push(JSON.parse(raw)),
+      serializeAttachment(a) { this.attachment = a; },
+      deserializeAttachment() { return this.attachment; },
+    };
+    sockets.push(ws);
+    return ws;
+  }
+  const send = (ws, type, fields = {}) => room.webSocketMessage(ws, JSON.stringify({type, ...fields}));
+  return {room, ready, socket, send};
+}
+
+test('a room has two seats, shares loadouts, and enforces host snapshots and guest input per match', async () => {
+  const {room, ready, socket, send} = setup();
+  await ready;
+  const [host, guest, third] = [socket(), socket(), socket()];
+  await send(host, 'join', {create: true, token: 'a'.repeat(32)});
+  await send(guest, 'join', {token: 'b'.repeat(32)});
+  await send(third, 'join', {token: 'c'.repeat(32)});
+  assert.equal(third.messages.at(-1).reason, 'full');
+  assert.equal(guest.messages.at(-1).slot, 1);
+  const loadout = {...defaultLoadout(1), weapon: 'pistol'};
+  await send(guest, 'loadout', {loadout});
+  assert.deepEqual(host.messages.at(-1).players[1].loadout, loadout);
+  await send(host, 'ready', {ready: true});
+  assert.equal(room.room.phase, 'lobby');
+  await send(guest, 'ready', {ready: true});
+  const {match} = room.room;
+  assert.equal(room.room.phase, 'playing');
+  const keys = {held: 1, pressed: 1, released: 0};
+  await send(host, 'input', {match, keys});
+  await send(guest, 'input', {match: 'stale', keys});
+  await send(guest, 'input', {match, keys: {held: 128, pressed: 0, released: 0}});
+  assert.notEqual(host.messages.at(-1).type, 'input');
+  assert.notEqual(guest.messages.at(-1).type, 'input');
+  await send(guest, 'input', {match, keys});
+  assert.deepEqual(host.messages.at(-1), {type: 'input', match, keys});
+  const state = {phase: 'over', players: [{}, {}], sounds: ['hit']};
+  await send(guest, 'snapshot', {match, state});
+  assert.equal(room.room.phase, 'playing');
+  await send(host, 'snapshot', {match, state});
+  assert.equal(room.room.phase, 'finished');
+  assert.ok(guest.messages.some(m => m.type === 'snapshot'));
+  await send(host, 'ready', {ready: true});
+  await send(guest, 'ready', {ready: true});
+  assert.equal(room.room.phase, 'playing');
+  assert.notEqual(room.room.match, match);
+});
+
+test('a reserved seat can reconnect to the live match; a refreshed host resets to the lobby', async () => {
+  const {room, ready, socket, send} = setup();
+  await ready;
+  const [host, guest] = [socket(), socket()];
+  const [a, b] = ['a'.repeat(32), 'b'.repeat(32)];
+  await send(host, 'join', {create: true, token: a});
+  await send(guest, 'join', {token: b});
+  await send(host, 'ready', {ready: true});
+  await send(guest, 'ready', {ready: true});
+  const {match} = room.room;
+  await room.webSocketClose(guest, 1006, '');
+  assert.equal(host.messages.at(-1).players[1].connected, false);
+  const reopenedGuest = socket();
+  await send(reopenedGuest, 'join', {token: b, resume: match});
+  assert.equal(host.messages.at(-1).players[1].connected, true);
+  assert.equal(room.room.match, match);
+  const refreshedHost = socket();
+  await send(refreshedHost, 'join', {token: a});
+  assert.equal(host.messages.at(-1).reason, 'replaced');
+  assert.equal(reopenedGuest.messages.at(-1).phase, 'lobby');
+  await send(refreshedHost, 'leave');
+  assert.equal(reopenedGuest.messages.at(-1).reason, 'ended');
+});
+
+test('guest keyboard events map to fighter two and snapshots restore shared entities', () => {
+  const keys = {held: new Set(), pressed: new Set(), released: new Set()};
+  const right = keyBit('KeyD');
+  const attack = keyBit('KeyF');
+  mergeRemoteKeys(keys, {held: right | attack, pressed: right | attack, released: 0});
+  mergeRemoteKeys(keys, {held: right, pressed: 0, released: attack});
+  assert.deepEqual([...keys.held], ['ArrowRight']);
+  assert.deepEqual([...keys.pressed], ['ArrowRight', 'Comma']);
+  assert.deepEqual([...keys.released], ['Comma']);
+  const loadouts = [0, 1].map(i => decodeLoadout(defaultLoadout(i)));
+  const game = new Game(loadouts);
+  game.drop(PICKUPS[0], 460);
+  game.attack(game.players[1]);
+  const snapshot = JSON.parse(JSON.stringify(packSnapshot(game, ['drop'])));
+  const view = unpackSnapshot(snapshot, loadouts);
+  assert.equal(view.crates[0].type.id, 'heal');
+  assert.equal(view.projectiles[0].owner, view.players[1]);
+  assert.equal(view.players[1].weapon.id, 'bow');
+});

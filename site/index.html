@@ -32,6 +32,7 @@
         <div class="start-row">
           <span class="start-hint"><kbd>ENTER</kbd> to start</span>
           <button id="start" class="primary" type="button">Enter the arena <span aria-hidden="true">↗</span></button>
+          <button id="play-online" class="plain" type="button">Play Online</button>
         </div>
         <section class="guide" aria-labelledby="controls-title">
           <div class="section-label"><h2 id="controls-title">KEYBOARD CONTROLS</h2><span>02 / QUICK GUIDE</span></div>
@@ -42,11 +43,63 @@
           </details>
         </section>
       </section>
+      <section id="online" aria-labelledby="online-title" hidden>
+        <div class="battle-header"><button id="online-back" class="plain" type="button">← Local play</button></div>
+        <div class="intro">
+          <p class="kicker"><span></span> TWO COMPUTERS · ONE ARENA <span></span></p>
+          <h1 id="online-title">ONLINE <em>DUEL</em></h1>
+          <p class="subtitle">Invite one friend. Both players use <strong>WASD + F / G / H</strong>.</p>
+        </div>
+        <div class="online-panel">
+          <p id="room-status" class="room-status" role="status"></p>
+          <div id="room-entry" class="online-entry">
+            <button id="create-room" class="primary" type="button">Create room</button>
+            <form id="join-room">
+              <label for="room-input">ROOM CODE</label>
+              <input id="room-input" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" required>
+              <button class="plain" type="submit">Join room</button>
+            </form>
+          </div>
+          <div id="room-info" hidden>
+            <div class="room-share">
+              <div><span class="kicker">ROOM CODE</span><strong id="room-code"></strong></div>
+              <input id="room-link" aria-label="Shareable room link" type="text" readonly>
+              <button id="copy-code" class="plain" type="button">Copy code</button>
+              <button id="copy-link" class="plain" type="button">Copy link</button>
+            </div>
+            <div class="room-loadouts">
+              <section class="room-player">
+                <h2>Your fighter <span id="your-seat" class="kicker"></span></h2>
+                <div class="room-fighter">
+                  <canvas id="your-portrait" width="170" height="142" aria-hidden="true"></canvas>
+                  <div class="room-selects">
+                    <label>OFFENSE <select id="online-weapon"></select></label>
+                    <label>DEFENSE <select id="online-defense"></select></label>
+                    <label>COLOR <select id="online-color"></select></label>
+                  </div>
+                </div>
+              </section>
+              <section class="room-player">
+                <h2>Opponent <span id="their-seat" class="kicker"></span></h2>
+                <div class="room-fighter">
+                  <canvas id="their-portrait" width="170" height="142" aria-hidden="true"></canvas>
+                  <p id="their-loadout"></p>
+                </div>
+              </section>
+            </div>
+            <div class="room-actions">
+              <button id="ready-room" class="primary" type="button">Ready</button>
+              <button id="leave-room" class="plain" type="button">Leave room</button>
+            </div>
+          </div>
+        </div>
+      </section>
       <section id="battle" aria-label="Arena" hidden>
         <div class="battle-header">
           <button id="back" class="plain" type="button">← Loadouts</button>
           <span class="kicker">THE ROOFTOP</span>
           <button id="pause" class="plain" type="button">Ⅱ Pause</button>
+          <span id="online-badge" class="kicker" hidden></span>
         </div>
         <div class="arena-slot"><div class="arena">
           <canvas id="stage" width="1120" height="560" aria-label="Two stick fighters on a rooftop"></canvas>
@@ -65,7 +118,8 @@
           </div>
         </div></div>
         <div id="battle-keys" class="battle-keys"></div>
-        <p class="battle-tip">Grab falling crates for a boost. <kbd>ESC</kbd> or <kbd>P</kbd> to pause.</p>
+        <p id="local-battle-tip" class="battle-tip">Grab falling crates for a boost. <kbd>ESC</kbd> or <kbd>P</kbd> to pause.</p>
+        <p id="online-battle-tip" class="battle-tip" hidden>Grab falling crates for a boost. Both players use WASD + F / G / H.</p>
       </section>
     </main>
     <footer><span>STICKMAN DUO <b>✦</b> ONE KEYBOARD, TWO FIGHTERS</span><span id="offline-status">OFFLINE SETUP…</span></footer>

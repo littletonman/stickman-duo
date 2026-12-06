@@ -15,11 +15,19 @@ A cartoon arena duel for two players on one laptop. No account, controller, or n
 
 Tap dodge to duck out of the way; keep holding to crouch. For the Bow, hold attack to charge and release to fire. Dealing and taking damage fills the super meter. Grab falling crates for boosts, but watch out for the red prank crate. Press Esc or P to pause.
 
+## Play online
+
+On two computers, open **Play Online**. One player selects **Create room** and shares the four-character code or room link. The other opens the link or enters the code in **Join room**. Pick your own fighter and press **Ready**; the match starts when both players are ready. **Both** players use WASD to move, jump and dodge, and F, G and H to attack, defend and use a super. The room accepts exactly two players; after a match, both choose **Rematch** to play again.
+
+Online play requires an internet connection, and the creator's browser runs the fight. If a connection drops, the game waits up to 30 seconds for that tab to reconnect. Refreshing or reopening a tab returns both players to the lobby instead of resuming the fight. Local two-player mode remains available offline.
+
 ## Run and publish
 
 Start the local server (Python 3) with `npm run dev` and open http://127.0.0.1:4173/. Run `npm test` for the simulation tests. Use `npm run build` to copy the self-contained site to `dist/` for any static HTTPS host; no npm dependencies are needed.
 
-To publish the production Worker, authenticate Wrangler with `npx wrangler login` in the Cloudflare account that manages `tianyuzhu.com`, then run `npm run deploy`. This builds `dist/` and publishes it using `wrangler.jsonc`. It targets the `stickman-duo` static Worker and the `stickman.tianyuzhu.com` custom domain only. After a release, purge only that hostname if a Cloudflare edge cache still serves the previous version.
+For local online-room development, run `npm run build && npx wrangler dev` to serve the website and WebSocket relay together. The Python server supports only local play.
+
+To publish the production Worker, authenticate Wrangler with `npx wrangler login` in the Cloudflare account that manages `tianyuzhu.com`, then run `npm run deploy`. This publishes the built assets and the `FightRoom` Durable Object relay using `wrangler.jsonc`. It targets the `stickman-duo` Worker and the `stickman.tianyuzhu.com` custom domain only. After a release, purge only that hostname if a Cloudflare edge cache still serves the previous version.
 
 Wait for **Offline Ready** after the first visit. Revisit the same address in the same browser profile or install the game from the browser menu to play without a connection. Offline storage can be removed by clearing site data or by the browser. When releasing updated assets, change the precache version in `site/sw.js` and add any new required files to its asset list.
 

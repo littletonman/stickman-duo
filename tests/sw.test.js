@@ -33,4 +33,9 @@ test('offline navigation uses the cached directory URL, not the host’s index r
     assert.equal(response.url, root);
     assert.equal(response.redirected, false);
   }
+  handlers.get('fetch')({
+    request: {method: 'GET', mode: 'navigate', url: root + 'api/room/ABCD'},
+    respondWith: () => assert.fail('the service worker intercepted a room request'),
+  });
+  assert.ok(entries.has(root + 'online.js'));
 });
