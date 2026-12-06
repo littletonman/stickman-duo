@@ -80,17 +80,22 @@ function play(name) {
   osc.stop(now + length);
 }
 function refreshSound() {
-  $('sound').innerHTML = `${icon(muted ? 'mute' : 'sound', 17)} <span>Sound ${muted ? 'off' : 'on'}</span>`;
-  $('sound').setAttribute('aria-pressed', String(muted));
-  $('sound').setAttribute('aria-label', 'Mute sound');
+  const glyph = icon(muted ? 'mute' : 'sound', 17);
+  $('sound').innerHTML = `${glyph} <span>Sound ${muted ? 'off' : 'on'}</span>`;
+  $('touch-sound').innerHTML = glyph;
+  for (const id of ['sound', 'touch-sound']) $(id).setAttribute('aria-pressed', String(muted));
 }
-$('sound').addEventListener('click', () => {
+function toggleSound() {
   muted = !muted;
   try { localStorage.setItem('stickman-duo-muted', String(muted)); } catch {}
   refreshSound();
   unlockSound();
   play('pickup');
-});
+}
+$('sound').setAttribute('aria-label', 'Mute sound');
+$('sound').addEventListener('click', toggleSound);
+$('touch-sound').addEventListener('click', toggleSound);
+$('touch-room').innerHTML = icon('left', 19);
 refreshSound();
 
 const render = createRenderer($('stage'));
@@ -135,6 +140,7 @@ function updateTouch() {
   document.documentElement.classList.toggle('touch-device', touchDevice);
   $('battle').classList.toggle('touch-battle', on);
   touchControls.hidden = !on;
+  $('touch-toolbar').hidden = !on;
 }
 
 document.addEventListener('pointerdown', event => {
@@ -286,6 +292,7 @@ function frame(now) {
 
 $('start').addEventListener('click', () => startBattle());
 $('back').addEventListener('click', backFromBattle);
+$('touch-room').addEventListener('click', backFromBattle);
 $('pause').addEventListener('click', togglePause);
 $('leave').addEventListener('click', backFromBattle);
 $('resume').addEventListener('click', () => {

@@ -114,24 +114,28 @@
               </div>
             </div>
           </div>
+          <div id="touch-toolbar" role="group" aria-label="Match options" hidden>
+            <button id="touch-room" type="button" aria-label="Back to room" title="Back to room"></button>
+            <button id="touch-sound" type="button" aria-label="Mute sound" title="Mute sound"></button>
+          </div>
+          <div id="touch-controls" role="group" aria-label="Touch battle controls" hidden>
+            <div class="touch-movement">
+              <div class="direction-pad" role="group" aria-label="Direction pad">
+                <span data-touch="jump"><b>↑</b>Jump</span>
+                <span data-touch="left" aria-label="Move left"><b>←</b></span>
+                <span data-touch="right" aria-label="Move right"><b>→</b></span>
+                <span data-touch="down"><b>↓</b>Dodge</span>
+              </div>
+              <button class="touch-dash" data-touch="dash" type="button">» Dash</button>
+            </div>
+            <div class="touch-actions">
+              <button data-touch="attack" type="button"><b>✦</b>Attack</button>
+              <button data-touch="defend" type="button"><b>⬟</b>Defend</button>
+              <button data-touch="super" type="button"><b>ϟ</b>Super</button>
+            </div>
+          </div>
         </div></div>
         <p class="rotate-note">Rotate your iPad for more room to play.</p>
-        <div id="touch-controls" role="group" aria-label="Touch battle controls" hidden>
-          <div class="touch-movement">
-            <div class="direction-pad" role="group" aria-label="Direction pad">
-              <span data-touch="jump"><b>↑</b>Jump</span>
-              <span data-touch="left" aria-label="Move left"><b>←</b></span>
-              <span data-touch="right" aria-label="Move right"><b>→</b></span>
-              <span data-touch="down"><b>↓</b>Dodge</span>
-            </div>
-            <button class="touch-dash" data-touch="dash" type="button">» Dash</button>
-          </div>
-          <div class="touch-actions">
-            <button data-touch="attack" type="button"><b>✦</b>Attack</button>
-            <button data-touch="defend" type="button"><b>⬟</b>Defend</button>
-            <button data-touch="super" type="button"><b>ϟ</b>Super</button>
-          </div>
-        </div>
         <div id="battle-keys" class="battle-keys"></div>
         <p id="local-battle-tip" class="battle-tip">Jump twice. Double-tap a direction to dash. <kbd>ESC</kbd> or <kbd>P</kbd> to pause.</p>
         <p id="online-battle-tip" class="battle-tip" hidden>Jump twice. Double-tap to dash. Both players use WASD + F / G / H.</p>
