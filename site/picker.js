@@ -1,4 +1,5 @@
 import { ARENA_CHOICES } from './arenas.js';
+import { arenaArt, gearArt } from './card-art.js';
 import { COLORS, DEFENSE, OFFENSE, icon } from './data.js';
 import { encodeLoadout } from './online-protocol.js';
 import { drawPreview } from './render.js';
@@ -8,7 +9,7 @@ const group = (name, cls, items, card) =>
 
 function choice(item, slot) {
   return `<button type="button" class="choice-card" data-pick="${slot}" data-choice="${item.id}" title="${item.description}" aria-pressed="false">
-    ${icon(item.icon, 24)}<span>${item.name}</span></button>`;
+    ${slot === 'arena' ? arenaArt(item.id) : gearArt(item.id)}<span>${item.name}</span></button>`;
 }
 
 export function createLoadoutPicker(root, pick) {
@@ -22,8 +23,10 @@ export function createLoadoutPicker(root, pick) {
       </div>
     </div>
     ${group('OFFENSE', 'weapon-grid', OFFENSE, item => choice(item, 'weapon'))}
-    ${group('DEFENSE', 'defense-grid', DEFENSE, item => choice(item, 'defense'))}
-    ${group('COLOR', 'color-grid', COLORS, c => `<button type="button" data-pick="color" class="swatch" style="--swatch:${c.value}" data-choice="${c.value}" aria-label="${c.name}" title="${c.name}" aria-pressed="false"></button>`)}
+    <div class="picker-bottom">
+      ${group('DEFENSE', 'defense-grid', DEFENSE, item => choice(item, 'defense'))}
+      ${group('COLOR', 'color-grid', COLORS, c => `<button type="button" data-pick="color" class="swatch" style="--swatch:${c.value}" data-choice="${c.value}" aria-label="${c.name}" title="${c.name}" aria-pressed="false"></button>`)}
+    </div>
   `;
   root.addEventListener('click', event => {
     const button = event.target.closest('[data-pick]');

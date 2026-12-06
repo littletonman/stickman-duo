@@ -38,4 +38,5 @@ test('offline navigation uses the cached directory URL, not the host’s index r
     respondWith: () => assert.fail('the service worker intercepted a room request'),
   });
   assert.ok(entries.has(root + 'online.js'));
+  assert.ok(entries.has(root + 'card-art.js'));
 });
