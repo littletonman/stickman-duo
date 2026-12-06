@@ -12,6 +12,17 @@ test('the header and footer distinguish local play, online entry, and a joined r
   assert.deepEqual(modeCopy(true, 'V6F7'), {badge: 'ONLINE · ROOM V6F7', tagline: 'TWO COMPUTERS, ONE ARENA'});
 });
 
+test('a new weapon survives room loadout coding and projectile snapshots', () => {
+  const loadouts = [decodeLoadout({...defaultLoadout(0), weapon: 'cannon'}), decodeLoadout(defaultLoadout(1))];
+  const game = new Game(loadouts);
+  game.attack(game.players[0], true);
+  const view = unpackSnapshot(JSON.parse(JSON.stringify(packSnapshot(game))), loadouts);
+  assert.equal(view.players[0].weapon.id, 'cannon');
+  assert.equal(view.projectiles[0].type, 'cannon');
+  assert.equal(view.projectiles[0].radius, 34);
+  assert.equal(view.projectiles[0].owner, view.players[0]);
+});
+
 function setup() {
   const sockets = [];
   const saved = new Map();

@@ -3,6 +3,7 @@ import { WIDTH, HEIGHT, GROUND } from './game.js';
 import { chooseArena } from './arenas.js';
 
 const paths = Object.fromEntries(Object.entries(ICONS).map(([key, value]) => [key, new Path2D(value)]));
+const shotColors = {stars: '#ffd270', dart: '#b4ff87', cannon: '#ff9b79', bubbles: '#a0fff0', disc: '#c7a3ff', fist: '#ff8eaa'};
 
 function line(g, color, width, ...points) {
   g.beginPath();
@@ -238,12 +239,16 @@ export function createRenderer(canvas) {
       if (shot.delay > 0) continue;
       g.save();
       g.translate(shot.x, shot.y);
-      g.rotate(shot.turnsAt ? shot.age * 18 : Math.atan2(shot.vy, shot.vx));
+      g.rotate(shot.turnsAt || shot.type === 'stars' || shot.type === 'disc' ? shot.age * 18 : Math.atan2(shot.vy, shot.vx));
       const color = shot.type === 'ice' ? '#9af3ff' : shot.owner.color;
       if (shot.turnsAt) glyph(g, 'boomerang', 0, 0, shot.radius * 2, color, 2.7);
       else if (shot.type === 'ice') {
         oval(g, 0, 0, shot.radius * .75, shot.radius * .75, '#9af3ff44', color, 2);
         glyph(g, 'ice', 0, 0, shot.radius * 1.2, '#e0fcff');
+      } else if (shotColors[shot.type]) {
+        const tint = shotColors[shot.type];
+        oval(g, 0, 0, shot.radius, shot.radius, tint + '50', tint, 2);
+        glyph(g, shot.type, 0, 0, Math.max(20, shot.radius * 1.8), tint, 2);
       } else if (['slingshot', 'spark', 'paint', 'fan'].includes(shot.type)) {
         const tint = {slingshot: '#ffdc85', spark: '#fff18c', paint: ['#fd83c8', '#7ae4dd', '#ac9aff'][Math.abs(Math.round(shot.vy)) % 3], fan: '#c6ffe8'}[shot.type];
         oval(g, 0, 0, shot.radius, shot.type === 'fan' ? shot.radius * .54 : shot.radius, tint + '4d', tint, 2.4);

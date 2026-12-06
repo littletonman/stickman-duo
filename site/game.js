@@ -179,7 +179,7 @@ export class Game {
     const mid = p.y - (p.crouch ? 30 : 56);
     const shot = (damage, speed, opts = {}) => this.projectiles.push({
       owner: p, damage, x: p.x + p.face * 25, y: mid, vx: p.face * speed, vy: 0,
-      life: 2, radius: 7, age: 0, type: weapon.id, ...opts,
+      life: superMove ? 2 : (weapon.reach - 25) / speed, radius: 7, age: 0, type: weapon.id, ...opts,
     });
     p.cooldown = superMove ? .8 : weapon.cooldown;
     p.swing = superMove ? .34 : .22;
@@ -190,11 +190,13 @@ export class Game {
       case 'sword':
       case 'spear':
       case 'hammer':
+      case 'ribbon':
+      case 'saber':
       case 'gauntlet': {
-        const range = superMove ? {knife: 119, sword: 207, spear: 240, hammer: 177, gauntlet: 134}[weapon.id] : weapon.range;
+        const range = superMove ? weapon.meleeSuper?.range ?? {knife: 119, sword: 207, spear: 240, hammer: 177, gauntlet: 134}[weapon.id] : weapon.range;
         this.effect('slash', p.x, mid, p.color, {range, face: p.face});
         if (Math.abs(target.x - p.x) <= range && Math.abs(mid - (target.y - (target.crouch ? 25 : 55))) < (superMove ? 94 : 51)) {
-          this.hit(p, target, superMove ? {knife: 31, sword: 41, spear: 34, hammer: 39, gauntlet: 33}[weapon.id] : weapon.damage, p.x,
+          this.hit(p, target, superMove ? weapon.meleeSuper?.damage ?? {knife: 31, sword: 41, spear: 34, hammer: 39, gauntlet: 33}[weapon.id] : weapon.damage, p.x,
             0, (weapon.id === 'hammer' || (weapon.id === 'gauntlet' && superMove)) ? 1.65 : 1);
         }
         if (superMove && weapon.id === 'spear') {
@@ -229,13 +231,21 @@ export class Game {
         break;
       case 'paint':
         for (const vy of superMove ? [-155, -75, 0, 75, 155] : [-65, 0, 65]) {
-          shot(superMove ? 9 : weapon.damage, 620, {vy, radius: superMove ? 14 : 8, life: 1.25});
+          shot(superMove ? 9 : weapon.damage, 620, {vy, radius: superMove ? 14 : 8, ...(superMove ? {life: 1.25} : {})});
         }
         break;
       case 'fan':
         shot(superMove ? 19 : weapon.damage, superMove ? 640 : 550,
-          {radius: superMove ? 37 : 22, force: superMove ? 3.15 : 2.7, life: superMove ? 1.24 : .86});
+          {radius: superMove ? 37 : 22, force: superMove ? 3.15 : 2.7, ...(superMove ? {life: 1.24} : {})});
         break;
+      default: {
+        const {speed, ...flight} = weapon.shot;
+        const {damage, shots = 1, delay = 0, spread = 0, ...bonus} = weapon.burst;
+        for (let i = 0; i < (superMove ? shots : 1); i++) {
+          shot(superMove ? damage : weapon.damage, speed, superMove ? {...flight, ...bonus, delay: i * delay,
+            vy: (flight.vy ?? 0) + (i - (shots - 1) / 2) * spread} : flight);
+        }
+      }
     }
   }
 

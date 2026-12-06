@@ -41,7 +41,8 @@ test('both control sets act in the same frame and a dodge avoids damage', () => 
 for (const weapon of OFFENSE) {
   test(`${weapon.name} hits and charges meters; ${weapon.super} spends meter and hits harder`, () => {
     const distance = {knife: 58, sword: 106, spear: 140, bow: 200, pistol: 220, boomerang: 160, ice: 200,
-      hammer: 78, gauntlet: 65, slingshot: 195, spark: 205, paint: 144, fan: 190}[weapon.id];
+      hammer: 78, gauntlet: 65, slingshot: 195, spark: 205, paint: 144, fan: 190,
+      stars: 170, dart: 230, cannon: 185, ribbon: 140, saber: 76, bubbles: 155, disc: 132, fist: 137}[weapon.id];
     const game = make(weapon, DEFENSE[0], distance);
     const [a, b] = game.players;
     press(game, CONTROLS[0].attack);

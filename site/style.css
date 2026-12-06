@@ -62,7 +62,7 @@ h1 em { color: var(--orange); font-style: italic; padding-right: .1em; text-shad
 .gear-description { color: var(--quiet); font-size: .7rem; }
 .choice-group > p { margin: 0 0 4px; color: var(--quiet); font-size: .63rem; }
 .choice-grid { display: grid; gap: 5px; }
-.weapon-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.weapon-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); max-height: 163px; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-color: #687f9f #202a3c; padding: 1px; }
 .arena-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .defense-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .color-grid { grid-template-columns: repeat(3, 22px); }
@@ -256,7 +256,7 @@ footer b, #offline-status { color: var(--cyan); }
   #setup .choice-card { grid-template-rows: 48px minmax(19px, auto); }
   #setup .fighter-summary canvas { height: 38px; }
   #setup .gear-readout { gap: 1px; padding-block: 2px; }
-  #setup .gear-description { display: none; }
+  #setup .weapon-grid { max-height: 147px; }
   #setup .arena-grid .choice-card { grid-template-rows: 53px 19px; }
   #local-arena { margin-top: 6px; padding: 5px; }
   #setup .start-row { margin-block: 6px; }

@@ -7,7 +7,7 @@ Two kids sharing a laptop should be able to start a colorful, silly fighting gam
 ## Requirements
 
 - Two players share one browser and keyboard. Both can move, jump, crouch or dodge, attack, defend and activate a super.
-- Before a match, each player picks a color, one of 13 offense weapons and one of three defensive items using illustrated cards and color swatches. All offense options include a different meter-powered super.
+- Before a match, each player picks a color, one of 21 offense weapons and one of three defensive items using illustrated cards and color swatches. All offense options include a different meter-powered super.
 - Four arena choices plus Random: Rooftop, Sky Bridges, Liftworks, and Meteor Ridge. One-way platforms, moving lifts, fall knockouts, and warned meteors reward movement.
 - Falling crates grant health, stronger hits, faster movement, an extra midair jump, instant super, brief invincibility, or a prank hit.
 - Two round wins take the match. A double knockout replays that round. Players can pause, rematch or go back to loadouts.
@@ -32,3 +32,37 @@ Two kids sharing a laptop should be able to start a colorful, silly fighting gam
 - Implemented: online rooms, shared loadouts, host arena selection, synchronized hazards and poses, reconnection, online rematches and two-seat limit.
 - Hosted: [stickman.tianyuzhu.com](https://stickman.tianyuzhu.com/).
 - Pending: playtesting with children on multiple physical laptop keyboards.
+
+## Weapon balance
+
+The weapon budget balances damage over time against reach and safety. Close attacks can deal higher sustained damage because they require closing the gap. Heavy attacks reward an opening with larger hits or knockback and leave a longer recovery. Ranged attacks trade damage, flight distance, projectile speed, spread, and reload time; the in-game picker describes the weakness of each weapon.
+
+`npm run balance -- 16` plays 6,720 simulated rounds: all 210 distinct weapon pairings, both sides, 16 deterministic seeds. Rounds use Rooftop with matching defense choices, varied spawn gaps, no crates, and bots that move, attack, charge, dash, defend, and occasionally jump. Unfinished rounds are scored by remaining health at 30 seconds; near ties count as half a win. This is evidence about that bot policy on one arena, not a human win-rate estimate or a promise of map-wide balance.
+
+| Offense | Normal HP per hit | Nominal reach (px) | Recovery (s) | Bot score |
+|---|---:|---:|---:|---:|
+| Knife | 10 | 80 | 0.24 | 47.5% |
+| Great Sword | 15 | 122 | 1.2 | 62.7% |
+| Bow | 8–21 | 535 | 1.08 | 51.6% |
+| Pop Pistol | 6.4 | 470 | 0.33 | 48.4% |
+| Spear | 10.5 | 156 | 0.64 | 48.6% |
+| Boomerang | 7 | 328 | 1.1 | 55.0% |
+| Ice Staff | 9.5 | 400 | 0.59 | 53.6% |
+| Moon Hammer | 16 | 101 | 1.08 | 54.1% |
+| Spring Glove | 10 | 82 | .35 | 48.1% |
+| Slingshot | 6 | 380 | 0.76 | 45.9% |
+| Spark Wand | 8 | 430 | 0.49 | 45.8% |
+| Paint Blaster | 2.25 | 345 | 0.88 | 53.4% |
+| Wind Fan | 8.5 | 470 | 0.52 | 40.3% |
+| Star Toss | 6 | 395 | 0.31 | 51.4% |
+| Foam Darts | 7 | 560 | 0.39 | 47.5% |
+| Confetti Cannon | 13 | 380 | 1.15 | 46.1% |
+| Ribbon Whip | 11 | 170 | 0.65 | 54.8% |
+| Glow Saber | 10 | 92 | 0.35 | 49.6% |
+| Bubble Blower | 9 | 395 | 0.49 | 48.6% |
+| Glow Disc | 8.5 | 320 | 0.56 | 51.1% |
+| Rocket Mitt | 10 | 250 | 0.9 | 45.8% |
+
+Reach is measured from the attacker and excludes the target hitbox; returning shots can connect twice and spread weapons can hit with more than one projectile. Bow recovery excludes time spent charging.
+
+Release targets: 40–60% roster-wide for each weapon and 30–70% for each individual pairing. This run reached **20/21** across the roster and **149/210** pairwise. Great Sword remained high (62.7%); the largest bot outliers were Boomerang vs Wind Fan (100% for Boomerang) and Bow vs Ribbon Whip (6.3% for Bow). The pairwise target is not met.

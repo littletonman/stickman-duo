@@ -13,7 +13,7 @@ A cartoon arena duel for two players on one laptop. No account, controller, or n
 | Defend | G | . |
 | Super | H | / |
 
-Pick from 13 illustrated weapons and three defenses. In local setup, P1 uses WASD and F to pick cards, and P2 uses the arrows and comma. The shared arena cards also support Tab and Enter. Pick a map or choose Random.
+Pick from 21 illustrated weapons and three defenses. Scroll inside Offense to see the full roster. In local setup, P1 uses WASD and F to pick cards, and P2 uses the arrows and comma. The shared arena cards also support Tab and Enter. Pick a map or choose Random.
 
 Jump again in the air, or double-tap left or right to dash in that direction. Tap dodge to duck out of the way; keep holding to crouch. Heavy hits can launch you, and falling off a cliff loses the round. The Rooftop has no cliffs; Sky Bridges has gaps, Liftworks has moving platforms, and Meteor Ridge marks a danger zone before each meteor falls. Grab falling crates for boosts, but watch out for the red prank crate. For the Bow, hold attack to charge and release to fire. Dealing and taking damage fills the super meter. Press Esc or P to pause local play.
 
