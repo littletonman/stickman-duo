@@ -39,6 +39,7 @@ h1 { font-size: clamp(2.7rem, 8vw, 6.25rem); font-weight: 1000; letter-spacing: 
 h1 em { color: var(--orange); font-style: italic; padding-right: .1em; text-shadow: 3px 4px #ff765c23; }
 .subtitle { margin: 0; font-size: .95rem; color: var(--quiet); }
 .subtitle strong { color: var(--text); font-weight: 750; }
+.keyboard-notice { display: none; }
 .section-label { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0 0 10px; }
 .section-label h2 { margin: 0; font-size: .87rem; font-weight: 900; letter-spacing: .1em; }
 .section-label > span { color: #a4aabd; }
@@ -121,6 +122,16 @@ footer b, #offline-status { color: var(--cyan); }
 .dialog-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
 .battle-keys { display: flex; justify-content: space-between; gap: 8px; margin-top: 9px; }
 .battle-tip { text-align: center; color: var(--quiet); font-size: .76rem; margin: 9px 0; }
+@media (min-width: 651px) and (min-height: 540px) {
+  .shell:has(#battle:not([hidden])) { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+  #battle { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; }
+  .arena-slot { container-type: size; display: grid; place-items: center; }
+  .arena { box-sizing: content-box; width: min(calc(100cqw - 2px), calc((100cqh - 2px) * 2)); }
+}
+@media (pointer: coarse) {
+  .keyboard-notice { display: block; margin: 0 0 16px; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--cyan); border-radius: 6px; font-size: .8rem; color: var(--quiet); }
+  .keyboard-notice strong { display: block; color: var(--text); }
+}
 @media (max-width: 1040px) {
   .key-guide > div { align-items: flex-start; flex-direction: column; gap: 7px; }
   .gear-tag { display: none; }
