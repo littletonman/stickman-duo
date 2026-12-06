@@ -42,7 +42,7 @@ h1 { font-size: clamp(2.7rem, 8vw, 6.25rem); font-weight: 1000; letter-spacing: 
 h1 em { color: var(--orange); font-style: italic; padding-right: .1em; text-shadow: 3px 4px #ff765c23; }
 .subtitle { margin: 0; font-size: .95rem; color: var(--quiet); }
 .subtitle strong { color: var(--text); font-weight: 750; }
-.touch-notice, .touch-copy, .rotate-note { display: none; }
+.touch-notice, .touch-copy { display: none; }
 .section-label { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0 0 10px; }
 .section-label h2 { margin: 0; font-size: .87rem; font-weight: 900; letter-spacing: .1em; }
 .section-label > span { color: #a4aabd; }
@@ -176,6 +176,8 @@ footer b, #offline-status { color: var(--cyan); }
 .touch-device .keyboard-copy { display: none; }
 .touch-device .online-panel input { font-size: max(16px, 1rem); }
 .touch-device .room-actions button, .touch-device #online-back, .touch-device #join-room button { min-height: 44px; }
+#install-hint { display: flex; align-items: center; justify-content: space-between; gap: 8px; max-width: 1000px; margin: 0 auto 8px; padding: 4px 8px 4px 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--quiet); font-size: .78rem; }
+#dismiss-install { min-height: 40px; min-width: 40px; }
 .touch-device .color-grid { gap: 5px; grid-template-columns: repeat(3, 33px); }
 .touch-device .swatch { width: 30px; height: 30px; }
 .touch-device { touch-action: manipulation; overscroll-behavior: none; }
@@ -200,7 +202,7 @@ footer b, #offline-status { color: var(--cyan); }
   display: grid;
   place-items: start center;
   --touch-floor-clearance: .86;
-  --touch-dock-height: clamp(108px, min(14vw, 33cqh), 154px);
+  --touch-dock-height: clamp(108px, min(14cqw, 33cqh), 154px);
   --touch-dock-gap: clamp(6px, 1.25vh, 14px);
   --touch-dock-latest: calc(100cqh - var(--touch-dock-height) - var(--touch-dock-gap));
   --touch-stage-height: min(50cqw, 100cqh, calc(var(--touch-dock-latest) / var(--touch-floor-clearance)));
@@ -208,7 +210,8 @@ footer b, #offline-status { color: var(--cyan); }
 .touch-battle .arena { box-sizing: content-box; width: calc(2 * var(--touch-stage-height)); border: 0; border-radius: 0; overflow: visible; }
 #touch-toolbar { position: absolute; z-index: 3; top: 4px; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; }
 #touch-toolbar button { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid #99afd08c; border-radius: 8px; background: #17263dbd; color: #f3f7ff; padding: 0; }
-.touch-battle .round-number { margin-top: 43px; }
+.touch-battle .hud { grid-template-columns: minmax(0, 1fr) minmax(140px, auto) minmax(0, 1fr); }
+.touch-battle .round-number { justify-self: center; margin-top: 43px; }
 #touch-controls { position: absolute; z-index: 2; top: min(var(--touch-dock-latest), calc((100cqh + var(--touch-stage-height) - var(--touch-dock-height)) / 2)); inset-inline: clamp(6px, 1.4vw, 18px); height: var(--touch-dock-height); display: flex; justify-content: space-between; align-items: center; gap: 8px; pointer-events: none; }
 #battle:has(#overlay:not([hidden])) #touch-controls { visibility: hidden; }
 .touch-movement, .touch-actions { pointer-events: auto; -webkit-touch-callout: none; touch-action: none; }
@@ -233,13 +236,42 @@ footer b, #offline-status { color: var(--cyan); }
   .touch-device #online .battle-header { padding-block: 4px; }
   .touch-device #online .intro { padding-block: 3px 7px; }
 }
-@media (orientation: portrait) {
-  .touch-device .rotate-note { display: block; font-size: .8rem; text-align: center; color: #ffe09c; margin: 3px 0; }
-  #battle.touch-battle { grid-template-rows: max-content minmax(0, 1fr); }
-  .touch-battle .rotate-note { grid-row: 1; }
-  .touch-battle .arena-slot { min-width: 0; }
+.phone-rotated body { overflow: hidden; }
+.phone-rotated .shell,
+.phone-rotated .shell:has(#battle.touch-battle:not([hidden])) {
+  position: fixed; top: 0; left: 100dvw; margin: 0;
+  width: 100dvh; height: 100dvw; max-width: none;
+  transform: rotate(90deg); transform-origin: top left;
+  padding: env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) env(safe-area-inset-top);
 }
-@media (max-width: 650px) {
+.phone-rotated:not(.touch-match) .shell { overflow: auto; touch-action: none; padding-inline: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-bottom)); }
+.phone-rotated #computer-settings { transform: rotate(90deg); max-width: min(420px, calc(100dvh - 24px)); max-height: calc(100dvw - 24px); }
+.phone-rotated .room-loadouts { grid-template-columns: minmax(0, 2.15fr) minmax(0, 1fr); }
+.phone-rotated .weapon-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+@container (max-height: 440px) {
+  .touch-battle .arena {
+    --touch-stage-height: min(50cqw, 100cqh);
+    --touch-dock-height: clamp(98px, 34cqh, 126px);
+  }
+  .touch-battle .hud { inset: 5px 8px auto; gap: 8px; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .touch-battle .round-number { margin-top: 0; font-size: .63rem; }
+  .touch-battle .health-heading { gap: 4px; font-size: clamp(.64rem, 1.6cqw, .81rem); }
+  .touch-battle .health-track { margin: 3px 0; height: 9px; }
+  .touch-battle .meter-track { height: 5px; }
+  #touch-toolbar { top: 64px; left: 8px; transform: none; padding: 2px; gap: 2px; background: #17263d99; border-radius: 9px; }
+  #touch-toolbar button { width: 36px; height: 36px; }
+  #touch-controls {
+    top: min(46cqh, calc(var(--touch-stage-height) * .8 - var(--touch-dock-height)));
+    inset-inline: auto; left: 50%; transform: translateX(-50%);
+    width: calc(100cqw - 12px);
+  }
+  .touch-movement { gap: 3px; }
+  .touch-dash { min-width: 48px; min-height: 39px; }
+  .touch-actions { grid-template-columns: repeat(2, 52px); gap: 3px; }
+  #touch-controls [data-touch] { border-radius: 9px; font-size: .64rem; }
+  #touch-controls [data-touch] b { font-size: 1.1rem; }
+}
+@media (max-width: 650px) and (orientation: landscape) {
   #touch-toolbar button { width: 32px; height: 32px; }
   .touch-battle .round-number { margin-top: 33px; }
   #touch-controls [data-touch] { border-radius: 8px; font-size: .59rem; }

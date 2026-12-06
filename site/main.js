@@ -5,7 +5,7 @@ import { OnlineRoom, modeCopy, packSnapshot, randomCode } from './online.js';
 import { ROOM_CODE, decodeLoadout, encodeLoadout, keyBit, mergeRemoteKeys } from './online-protocol.js';
 import { DEFAULT_ARENA } from './arenas.js';
 import { createArenaPicker, createLoadoutPicker, navigatePicker } from './picker.js';
-import { createTouchControls, preventTouchZoom } from './touch.js';
+import { createTouchControls, preventTouchZoom, scrollRotatedMenu } from './touch.js';
 import { BOT_DIFFICULTIES, createBot } from './bot.js';
 
 const $ = id => document.getElementById(id);
@@ -117,7 +117,11 @@ try {
   if (Object.hasOwn(BOT_DIFFICULTIES, stored)) computerDifficulty.value = stored;
 } catch {}
 const coarse = matchMedia('(pointer: coarse)');
+const portraitPhone = matchMedia('(orientation: portrait) and (max-width: 600px)');
 let touchDevice = coarse.matches;
+const root = document.documentElement;
+const shell = document.querySelector('.shell');
+const rotatedPhone = () => root.classList.contains('phone-rotated');
 const localSources = new Map();
 
 function applyControl(code, down, source) {
@@ -141,11 +145,12 @@ function applyControl(code, down, source) {
 const canControl = () => game && !paused && game.phase !== 'over' && (!networked() || online.bothConnected);
 const resetTouch = createTouchControls(touchControls, (action, down) => {
   if (!down || (canControl() && $('overlay').hidden)) applyControl(CONTROLS[0][action], down, 'touch');
-});
+}, rotatedPhone);
 
 function updateTouch() {
   const on = touchDevice && Boolean(game) && (networked() || Boolean(computerMatch));
   document.documentElement.classList.toggle('touch-device', touchDevice);
+  root.classList.toggle('phone-rotated', touchDevice && portraitPhone.matches);
   document.documentElement.classList.toggle('touch-match', on);
   $('battle').classList.toggle('touch-battle', on);
   touchControls.hidden = !on;
@@ -155,6 +160,11 @@ function updateTouch() {
   $('touch-room').title = computerMatch ? 'Back to menu' : 'Back to room';
 }
 
+portraitPhone.addEventListener('change', () => {
+  clearInput();
+  updateTouch();
+});
+scrollRotatedMenu(shell, () => rotatedPhone() && !root.classList.contains('touch-match') && !root.classList.contains('zoomed'));
 document.addEventListener('pointerdown', event => {
   if (event.pointerType !== 'touch' || touchDevice) return;
   touchDevice = true;
@@ -188,6 +198,8 @@ function startBattle(selected = loadouts, computer = null) {
   $('online').hidden = true;
   $('battle').hidden = false;
   updateTouch();
+  if (touchDevice && screen.orientation?.lock)
+    screen.orientation.lock('landscape').catch(() => {});
   $('overlay').hidden = true;
   $('pause').disabled = false;
   $('pause').hidden = isOnline;
@@ -214,6 +226,7 @@ function startBattle(selected = loadouts, computer = null) {
     [...side.querySelectorAll('.health-track i, .wins, .meter-track i, .meter-label, .buffs')]);
   $('battle-keys').innerHTML = (computer ? selected.slice(0, 1) : selected).map((p, i) => `<div style="--player:${p.color}">${playerLabel(i)}<div class="keys">${keyMarkup(isOnline ? 0 : i, false)}</div></div>`).join('');
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  shell.scrollTop = 0;
   window.scrollTo(0, 0);
   drawBattle();
 }
@@ -226,6 +239,7 @@ function leaveBattle(toRoom = false) {
   clearInput();
   $('battle').hidden = true;
   updateTouch();
+  screen.orientation?.unlock?.();
   $('setup').hidden = toRoom;
   $('online').hidden = !toRoom;
   if (wasComputer) updateLobby();
@@ -411,6 +425,7 @@ function openOnline() {
   $('setup').hidden = true;
   $('online').hidden = false;
   updateLobby();
+  shell.scrollTop = 0;
   window.scrollTo(0, 0);
 }
 
@@ -578,6 +593,16 @@ for (const [button, getValue] of [['copy-code', () => online.code], ['copy-link'
 }
 
 const invited = new URL(location.href).searchParams.get('room')?.toUpperCase();
+const installHint = $('install-hint');
+const safari = /Safari/.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(navigator.userAgent);
+const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let installDismissed;
+try { installDismissed = localStorage.getItem('stickman-duo-install-dismissed'); } catch {}
+installHint.hidden = !ios || !safari || Boolean(installDismissed) || navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+$('dismiss-install').addEventListener('click', () => {
+  installHint.hidden = true;
+  try { localStorage.setItem('stickman-duo-install-dismissed', '1'); } catch {}
+});
 updateTouch();
 if (ROOM_CODE.test(invited ?? '')) {
   openOnline();

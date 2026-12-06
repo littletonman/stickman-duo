@@ -21,7 +21,7 @@ Four more arenas add different terrain: walk the forest ramps in **Glowwood**, c
 
 ## Play against the computer
 
-Choose **VS Computer** from the loadout screen or the iPad's Online Duel screen. Pick **Easy**, **Normal**, **Hard**, or **Expert**. The computer gets a random loadout, and your last difficulty is remembered on that browser. Use the Player 1 keyboard controls or the iPad touch controls. Once the game shows Offline Ready, you can start a computer match without internet.
+Choose **VS Computer** from the loadout screen or the phone or tablet's Online Duel screen. Pick **Easy**, **Normal**, **Hard**, or **Expert**. The computer gets a random loadout, and your last difficulty is remembered on that browser. Use the Player 1 keyboard controls or the on-screen touch controls. Once the game shows Offline Ready, you can start a computer match without internet.
 
 ## Play online
 
@@ -29,7 +29,7 @@ On two computers, open **Play Online**. One player selects **Create room** and s
 
 Online play requires an internet connection, and the creator's browser runs the fight. If a connection drops, the game waits up to 30 seconds for that tab to reconnect. Refreshing or reopening a tab returns both players to the lobby instead of resuming the fight. Local two-player mode remains available offline.
 
-On iPad, open the same link in Safari and turn the tablet sideways. Use the left directional pad to move, jump, and dodge; **Dash** can be held alongside a direction. Use the right **Attack**, **Defend**, and **Super** buttons with your other thumb. You can add Stickman Duo to the Home Screen from Safari’s Share menu. Touch controls are for online rooms; two players sharing one device still need a keyboard.
+On a phone, hold the device sideways: the game displays sideways even if portrait orientation is locked. On a tablet, play upright or sideways. Use the left directional pad to move, jump, and dodge; **Dash** can be held alongside a direction. Use the right **Attack**, **Defend**, and **Super** buttons with your other thumb. For full-screen play, add Stickman Duo to the Home Screen from Safari’s Share menu. Touch controls work online and against the computer; two players sharing one device still need a keyboard.
 
 ## Run and publish
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { padActions, preventTouchZoom } from '../site/touch.js';
+import { padActions, preventTouchZoom, screenPadActions } from '../site/touch.js';
 import { Game } from '../site/game.js';
 import { ARENAS, HEIGHT } from '../site/arenas.js';
 import { decodeLoadout, defaultLoadout, keyBit, mergeRemoteKeys, validInput } from '../site/online-protocol.js';
@@ -29,6 +29,13 @@ test('the D-pad has a neutral zone and supports moving and jumping together', ()
   assert.deepEqual(padActions(-.75, 0), ['left']);
   assert.deepEqual(padActions(.75, -.8), ['right', 'jump']);
   assert.deepEqual(padActions(0, .7), ['down']);
+});
+
+test('a quarter turn maps screen positions to the same logical pad directions', () => {
+  assert.deepEqual(screenPadActions(.8, .75, true), ['right', 'jump']);
+  assert.deepEqual(screenPadActions(-.8, -.75, true), ['left', 'down']);
+  assert.deepEqual(screenPadActions(.1, -.1, true), []);
+  assert.deepEqual(screenPadActions(.8, .75, false), ['right', 'down']);
 });
 
 test('touch zoom guards allow pinch recovery only while zoomed and preserve form taps', () => {

@@ -5,6 +5,10 @@ export function padActions(x, y) {
   ];
 }
 
+export function screenPadActions(x, y, rotated) {
+  return rotated ? padActions(y, -x) : padActions(x, y);
+}
+
 export function preventTouchZoom(doc, viewport, isTouchDevice) {
   let meta = doc.querySelector('meta[name="viewport"]');
   const viewportPolicy = meta.content;
@@ -74,7 +78,7 @@ export function preventTouchZoom(doc, viewport, isTouchDevice) {
   update();
 }
 
-export function createTouchControls(root, send) {
+export function createTouchControls(root, send, rotated = () => false) {
   const pad = root.querySelector('.direction-pad');
   const buttons = [...root.querySelectorAll('[data-touch]')];
   const pointers = new Map();
@@ -92,7 +96,8 @@ export function createTouchControls(root, send) {
 
   function move(event) {
     const {left, top, width, height} = pad.getBoundingClientRect();
-    update(event.pointerId, padActions(2 * (event.clientX - left) / width - 1, 2 * (event.clientY - top) / height - 1));
+    update(event.pointerId, screenPadActions(2 * (event.clientX - left) / width - 1,
+      2 * (event.clientY - top) / height - 1, rotated()));
   }
 
   root.addEventListener('pointerdown', event => {
@@ -123,4 +128,31 @@ export function createTouchControls(root, send) {
     padPointer = null;
     for (const id of pointers.keys()) update(id, []);
   };
+}
+
+export function scrollRotatedMenu(shell, enabled) {
+  let drag;
+  shell.addEventListener('touchstart', event => {
+    drag = null;
+    if (!enabled() || event.touches.length !== 1 ||
+        event.target.closest('input, select, textarea, [contenteditable]')) return;
+    const {clientX: x, clientY: y} = event.touches[0];
+    drag = {x, y, active: false, row: event.target.closest('.arena-grid')};
+  }, {passive: true});
+  shell.addEventListener('touchmove', event => {
+    if (!drag || !enabled() || event.touches.length !== 1) return;
+    const {clientX: x, clientY: y} = event.touches[0];
+    const dx = x - drag.x, dy = y - drag.y;
+    if (!drag.active) {
+      if (Math.hypot(dx, dy) < 7) return;
+      drag.active = true;
+      drag.sideways = drag.row && Math.abs(dy) > Math.abs(dx);
+    }
+    event.preventDefault();
+    if (drag.sideways) drag.row.scrollLeft -= dy;
+    else shell.scrollTop += dx;
+    Object.assign(drag, {x, y});
+  }, {passive: false});
+  for (const type of ['touchend', 'touchcancel'])
+    shell.addEventListener(type, () => { drag = null; });
 }
