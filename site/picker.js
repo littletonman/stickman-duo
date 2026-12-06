@@ -22,7 +22,7 @@ export function createLoadoutPicker(root, pick) {
         <div class="super-label">${icon('power', 14)} <span>SUPER</span> <strong></strong></div>
       </div>
     </div>
-    ${group(`OFFENSE · SCROLL FOR ALL ${OFFENSE.length}`, 'weapon-grid', OFFENSE, item => choice(item, 'weapon'))}
+    ${group(`OFFENSE · ${OFFENSE.length} WEAPONS`, 'weapon-grid', OFFENSE, item => choice(item, 'weapon'))}
     <div class="picker-bottom">
       ${group('DEFENSE', 'defense-grid', DEFENSE, item => choice(item, 'defense'))}
       ${group('COLOR', 'color-grid', COLORS, c => `<button type="button" data-pick="color" class="swatch" style="--swatch:${c.value}" data-choice="${c.value}" aria-label="${c.name}" title="${c.name}" aria-pressed="false"></button>`)}

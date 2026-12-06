@@ -62,7 +62,7 @@ h1 em { color: var(--orange); font-style: italic; padding-right: .1em; text-shad
 .gear-description { color: var(--quiet); font-size: .7rem; }
 .choice-group > p { margin: 0 0 4px; color: var(--quiet); font-size: .63rem; }
 .choice-grid { display: grid; gap: 5px; }
-.weapon-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); max-height: 163px; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-color: #687f9f #202a3c; padding: 1px; }
+.weapon-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 1px; }
 .arena-grid { grid-auto-flow: column; grid-auto-columns: minmax(112px, 1fr); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-color: #687f9f #202a3c; padding: 1px; }
 .defense-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .color-grid { grid-template-columns: repeat(3, 22px); }
@@ -70,6 +70,7 @@ h1 em { color: var(--orange); font-style: italic; padding-right: .1em; text-shad
 .choice-card .card-art { display: block; width: 100%; height: 100%; }
 .choice-card:not([data-pick="arena"]) .card-art { filter: drop-shadow(1px 3px 2px #10192c); }
 .choice-card > span { display: grid; place-items: center; padding: 2px; background: #172235; line-height: 1.05; }
+.weapon-grid .choice-card > span { display: block; align-content: center; min-width: 0; overflow-wrap: anywhere; font-size: .63rem; }
 .choice-card:hover:not(:disabled) { border-color: #c8dbf4; background: radial-gradient(ellipse at 50% 16%, #7197b6, #344d70 75%); }
 .choice-card[aria-pressed="true"] { border-color: var(--player, var(--cyan)); background: radial-gradient(ellipse at top, color-mix(in srgb, var(--player, var(--cyan)) 58%, #334566), #233550 80%); box-shadow: 0 0 0 1px var(--player, var(--cyan)); }
 .choice-card[aria-pressed="true"] > span { background: var(--player, var(--cyan)); color: #172235; }
@@ -260,8 +261,9 @@ footer b, #offline-status { color: var(--cyan); }
   #setup .choice-card { grid-template-rows: 48px minmax(19px, auto); }
   #setup .fighter-summary canvas { height: 38px; }
   #setup .gear-readout { gap: 1px; padding-block: 2px; }
-  #setup .weapon-grid { max-height: 147px; }
-  #setup .arena-grid .choice-card { grid-template-rows: 53px 19px; }
+  #setup .weapon-grid .choice-card { grid-template-rows: 28px minmax(18px, auto); }
+  #setup .defense-grid .choice-card { grid-template-rows: 32px 19px; }
+  #setup .arena-grid .choice-card { grid-template-rows: 48px 19px; }
   #local-arena { margin-top: 6px; padding: 5px; }
   #setup .start-row { margin-block: 6px; }
   #setup .guide summary { padding-block: 4px; }

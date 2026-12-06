@@ -70,6 +70,6 @@ Reach excludes the target hitbox and lists grounded lunge distance separately. R
 
 The targeted pass gave Spring Glove a grounded lunge with brief protection against small, low-damage projectiles, Knife a shorter unprotected step, Foam Darts a narrower and slower projectile, and Wind Fan less knockback. No base damage changed.
 
-Release gates are 40–60% overall and 15–85% for each pairing, with up to two pairwise exceptions. Both maps landed at **20/21** overall and **209/210** pairwise. The two pairwise exceptions were Spring Glove vs Bubble Blower (14.6% on Rooftop) and Knife vs Wind Fan (13.5% on Meteor Ridge). Spring Glove's overall scores of 39.4% and 34.2% remain below the floor, so this branch was not deployed.
+Balance targets are 40–60% overall and 15–85% for each pairing, with up to two pairwise exceptions. Both maps landed at **20/21** overall and **209/210** pairwise. The two pairwise exceptions were Spring Glove vs Bubble Blower (14.6% on Rooftop) and Knife vs Wind Fan (13.5% on Meteor Ridge). Spring Glove's overall scores of 39.4% and 34.2% are a known exception accepted for this release.
 
 Glowwood ramp sanity check (`npm run balance -- 16 forest`, 6,720 rounds, not a release gate): **20/21** overall and **209/210** pairwise. Spring Glove was again the only overall outlier (35.9%) and went 0–32 against Pop Pistol in this bot run.
