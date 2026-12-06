@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { padActions, preventTouchZoom, screenPadActions } from '../site/touch.js';
+import { createTouchControls, padActions, preventTouchZoom, screenPadActions } from '../site/touch.js';
 import { Game } from '../site/game.js';
 import { ARENAS, HEIGHT } from '../site/arenas.js';
 import { decodeLoadout, defaultLoadout, keyBit, mergeRemoteKeys, validInput } from '../site/online-protocol.js';
@@ -24,11 +24,14 @@ test('the wide-screen touch fallback starts below every playable surface', async
   }
 });
 
-test('the D-pad has a neutral zone and supports moving and jumping together', () => {
+test('the joystick has a neutral zone, supports diagonals and re-arms a jump near center', () => {
   assert.deepEqual(padActions(.1, -.2), []);
   assert.deepEqual(padActions(-.75, 0), ['left']);
   assert.deepEqual(padActions(.75, -.8), ['right', 'jump']);
   assert.deepEqual(padActions(0, .7), ['down']);
+  assert.deepEqual(padActions(0, -.45, ['jump']), ['jump']);
+  assert.deepEqual(padActions(0, -.2, ['jump']), []);
+  assert.deepEqual(padActions(0, -.45), []);
 });
 
 test('a quarter turn maps screen positions to the same logical pad directions', () => {
@@ -36,6 +39,56 @@ test('a quarter turn maps screen positions to the same logical pad directions', 
   assert.deepEqual(screenPadActions(-.8, -.75, true), ['left', 'down']);
   assert.deepEqual(screenPadActions(.1, -.1, true), []);
   assert.deepEqual(screenPadActions(.8, .75, false), ['right', 'down']);
+});
+
+test('touch contacts survive independently but missing, cancelled or sliding contacts release', () => {
+  const doc = new EventTarget();
+  const pad = {contains: el => el === pad, getBoundingClientRect: () => ({left: 0, top: 0})};
+  const ring = {style: {setProperty() {}}, hidden: true};
+  const button = {closest: () => button, contains: el => el === button,
+    dataset: {touch: 'attack'}, classList: {toggle() {}}};
+  const root = Object.assign(new EventTarget(), {ownerDocument: doc,
+    querySelector: selector => selector === '.joystick-zone' ? pad : ring,
+    querySelectorAll: () => [button]});
+  doc.elementFromPoint = () => pad;
+  const held = new Set(), pressed = [];
+  let enabled = true;
+  const reset = createTouchControls(root, (action, down) => {
+    if (down) { held.add(action); pressed.push(action); }
+    else held.delete(action);
+  }, {enabled: () => enabled});
+  const touch = (identifier, target, clientX, clientY) => ({identifier, target, clientX, clientY});
+  const emit = (type, touches, changedTouches) =>
+    doc.dispatchEvent(Object.assign(new Event(type), {touches, changedTouches}));
+  const thumb = touch(17, pad, 80, 80), jump = {...thumb, clientY: 56};
+  const attack = touch(42, button, 600, 70);
+
+  emit('touchstart', [thumb, attack], [thumb, attack]);
+  assert.equal(ring.hidden, false);
+  emit('touchmove', [jump, attack], [jump]);
+  assert.deepEqual([...held], ['attack', 'jump']);
+  emit('touchmove', [jump, attack], [attack]);
+  assert.deepEqual([...held], ['jump']);
+  emit('touchend', [], []);
+  assert.equal(held.size, 0);
+  assert.equal(ring.hidden, true);
+
+  emit('touchstart', [thumb, attack], [thumb, attack]);
+  const flick = {...thumb, clientX: 130};
+  emit('touchmove', [flick, attack], [flick]);
+  assert.deepEqual(pressed.slice(-2), ['right', 'dash']);
+  assert.deepEqual([...held], ['attack', 'right']);
+  emit('touchcancel', [attack], [flick]);
+  assert.deepEqual([...held], ['attack']);
+  doc.dispatchEvent(Object.assign(new Event('pointercancel'), {pointerType: 'touch'}));
+  assert.equal(held.size, 0);
+  emit('touchstart', [thumb], [thumb]);
+  reset();
+  assert.equal(ring.hidden, true);
+  enabled = false;
+  emit('touchstart', [thumb, attack], [thumb, attack]);
+  assert.equal(held.size, 0);
+  assert.equal(ring.hidden, true);
 });
 
 test('touch zoom guards allow pinch recovery only while zoomed and preserve form taps', () => {

@@ -117,6 +117,7 @@ try {
   if (Object.hasOwn(BOT_DIFFICULTIES, stored)) computerDifficulty.value = stored;
 } catch {}
 const coarse = matchMedia('(pointer: coarse)');
+const portrait = matchMedia('(orientation: portrait)');
 const portraitPhone = matchMedia('(orientation: portrait) and (max-width: 600px)');
 let touchDevice = coarse.matches;
 const root = document.documentElement;
@@ -143,9 +144,10 @@ function applyControl(code, down, source) {
 }
 
 const canControl = () => game && !paused && game.phase !== 'over' && (!networked() || online.bothConnected);
+const canUseTouch = () => !touchControls.hidden && canControl() && $('overlay').hidden && !root.classList.contains('zoomed');
 const resetTouch = createTouchControls(touchControls, (action, down) => {
-  if (!down || (canControl() && $('overlay').hidden)) applyControl(CONTROLS[0][action], down, 'touch');
-}, rotatedPhone);
+  applyControl(CONTROLS[0][action], down, 'touch');
+}, {rotated: rotatedPhone, enabled: canUseTouch});
 
 function updateTouch() {
   const on = touchDevice && Boolean(game) && (networked() || Boolean(computerMatch));
@@ -161,9 +163,11 @@ function updateTouch() {
 }
 
 portraitPhone.addEventListener('change', () => {
-  clearInput();
+  resetTouch();
   updateTouch();
 });
+portrait.addEventListener('change', resetTouch);
+screen.orientation?.addEventListener('change', resetTouch);
 scrollRotatedMenu(shell, () => rotatedPhone() && !root.classList.contains('touch-match') && !root.classList.contains('zoomed'));
 document.addEventListener('pointerdown', event => {
   if (event.pointerType !== 'touch' || touchDevice) return;

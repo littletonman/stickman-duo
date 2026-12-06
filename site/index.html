@@ -125,19 +125,14 @@
             <button id="touch-sound" type="button" aria-label="Mute sound" title="Mute sound"></button>
           </div>
           <div id="touch-controls" role="group" aria-label="Touch battle controls" hidden>
-            <div class="touch-movement">
-              <div class="direction-pad" role="group" aria-label="Direction pad">
-                <span data-touch="jump"><b>↑</b>Jump</span>
-                <span data-touch="left" aria-label="Move left"><b>←</b></span>
-                <span data-touch="right" aria-label="Move right"><b>→</b></span>
-                <span data-touch="down"><b>↓</b>Dodge</span>
-              </div>
-              <button class="touch-dash" data-touch="dash" type="button">» Dash</button>
+            <div class="joystick-zone" role="group" aria-label="Joystick: slide to move, up to jump, down to dodge, flick sideways to dash">
+              <span class="joystick-hint" aria-hidden="true">↔ Drag to move</span>
+              <div class="joystick-ring" aria-hidden="true" hidden></div>
             </div>
             <div class="touch-actions">
-              <button data-touch="attack" type="button"><b>✦</b>Attack</button>
-              <button data-touch="defend" type="button"><b>⬟</b>Defend</button>
-              <button data-touch="super" type="button"><b>ϟ</b>Super</button>
+              <button data-touch="attack" type="button"><b aria-hidden="true">✦</b>Attack</button>
+              <button data-touch="defend" type="button"><b aria-hidden="true">⬟</b>Defend</button>
+              <button data-touch="super" type="button"><b aria-hidden="true">ϟ</b>Super</button>
             </div>
           </div>
         </div></div>

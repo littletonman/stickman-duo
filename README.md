@@ -29,7 +29,7 @@ On two computers, open **Play Online**. One player selects **Create room** and s
 
 Online play requires an internet connection, and the creator's browser runs the fight. If a connection drops, the game waits up to 30 seconds for that tab to reconnect. Refreshing or reopening a tab returns both players to the lobby instead of resuming the fight. Local two-player mode remains available offline.
 
-On a phone, hold the device sideways: the game displays sideways even if portrait orientation is locked. On a tablet, play upright or sideways. Use the left directional pad to move, jump, and dodge; **Dash** can be held alongside a direction. Use the right **Attack**, **Defend**, and **Super** buttons with your other thumb. For full-screen play, add Stickman Duo to the Home Screen from Safari’s Share menu. Touch controls work online and against the computer; two players sharing one device still need a keyboard.
+On a phone, hold the device sideways: the game displays sideways even if portrait orientation is locked. On a tablet, play upright or sideways. Put your thumb on the left side to bring up the joystick. Drag sideways to move, up to jump (return to center before jumping again), down to dodge, or flick sideways to dash. Use **Attack**, **Defend**, and **Super** with your other thumb. For full-screen play, add Stickman Duo to the Home Screen from Safari’s Share menu. Touch controls work online and against the computer; two players sharing one device still need a keyboard.
 
 ## Run and publish
 

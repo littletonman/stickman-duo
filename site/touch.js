@@ -1,12 +1,18 @@
-export function padActions(x, y) {
+export function padActions(x, y, previous = []) {
   return [
-    ...(Math.abs(x) >= .26 ? [x < 0 ? 'left' : 'right'] : []),
-    ...(Math.abs(y) >= .29 ? [y < 0 ? 'jump' : 'down'] : []),
+    ...(x <= (previous.includes('left') ? -.17 : -.32) ? ['left'] : []),
+    ...(x >= (previous.includes('right') ? .17 : .32) ? ['right'] : []),
+    ...(y <= (previous.includes('jump') ? -.22 : -.57) ? ['jump'] : []),
+    ...(y >= (previous.includes('down') ? .22 : .57) ? ['down'] : []),
   ];
 }
 
-export function screenPadActions(x, y, rotated) {
-  return rotated ? padActions(y, -x) : padActions(x, y);
+function logicalOffset(x, y, rotated) {
+  return rotated ? [y, -x] : [x, y];
+}
+
+export function screenPadActions(x, y, rotated, previous) {
+  return padActions(...logicalOffset(x, y, rotated), previous);
 }
 
 export function preventTouchZoom(doc, viewport, isTouchDevice) {
@@ -78,56 +84,109 @@ export function preventTouchZoom(doc, viewport, isTouchDevice) {
   update();
 }
 
-export function createTouchControls(root, send, rotated = () => false) {
-  const pad = root.querySelector('.direction-pad');
+export function createTouchControls(root, send, {rotated = () => false, enabled = () => true} = {}) {
+  const doc = root.ownerDocument;
+  const pad = root.querySelector('.joystick-zone');
+  const ring = root.querySelector('.joystick-ring');
   const buttons = [...root.querySelectorAll('[data-touch]')];
-  const pointers = new Map();
-  let padPointer = null;
+  const contacts = new Map();
+  const radius = 32;
+  let stick, held = new Set();
 
-  function update(id, actions) {
-    const before = new Set([...pointers.values()].flat());
-    if (actions.length) pointers.set(id, actions);
-    else pointers.delete(id);
-    const after = new Set([...pointers.values()].flat());
-    for (const action of before) if (!after.has(action)) send(action, false);
-    for (const action of after) if (!before.has(action)) send(action, true);
-    for (const button of buttons) button.classList.toggle('held', after.has(button.dataset.touch));
+  function sync() {
+    const next = new Set([...contacts.values()].flatMap(contact => contact.actions));
+    for (const action of held) if (!next.has(action)) send(action, false);
+    for (const action of next) if (!held.has(action)) send(action, true);
+    held = next;
+    for (const button of buttons) button.classList.toggle('held', held.has(button.dataset.touch));
   }
 
-  function move(event) {
-    const {left, top, width, height} = pad.getBoundingClientRect();
-    update(event.pointerId, screenPadActions(2 * (event.clientX - left) / width - 1,
-      2 * (event.clientY - top) / height - 1, rotated()));
-  }
-
-  root.addEventListener('pointerdown', event => {
-    if (event.pointerType === 'mouse' && event.button !== 0) return;
-    const control = event.target.closest('[data-touch]');
-    const onPad = pad.contains(event.target);
-    if (!onPad && !control) return;
-    event.preventDefault();
-    if (onPad) {
-      if (padPointer !== null) return;
-      padPointer = event.pointerId;
-      pad.setPointerCapture(event.pointerId);
-      move(event);
-    } else {
-      control.setPointerCapture(event.pointerId);
-      update(event.pointerId, [control.dataset.touch]);
+  function remove(id) {
+    if (stick?.id === id) {
+      stick = undefined;
+      ring.hidden = true;
     }
-  });
-  pad.addEventListener('pointermove', event => {
-    if (event.pointerId === padPointer) move(event);
-  });
-  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) root.addEventListener(type, event => {
-    if (event.pointerId === padPointer) padPointer = null;
-    if (pointers.has(event.pointerId)) update(event.pointerId, []);
-  });
+    contacts.delete(id);
+  }
+
+  function reset() {
+    for (const id of contacts.keys()) remove(id);
+    sync();
+  }
+
+  function reconcile(touches) {
+    if (!enabled()) reset();
+    const active = new Set(Array.from(touches, touch => touch.identifier));
+    for (const id of contacts.keys()) if (!active.has(id)) remove(id);
+  }
+
+  function moveStick(touch, time) {
+    const dx = (touch.clientX - stick.x) / radius, dy = (touch.clientY - stick.y) / radius;
+    const [x, y] = logicalOffset(dx, dy, rotated());
+    const distance = Math.hypot(x, y);
+    const scale = radius / Math.max(1, distance);
+    ring.style.setProperty('--knob-x', `${x * scale}px`);
+    ring.style.setProperty('--knob-y', `${y * scale}px`);
+    stick.actions = screenPadActions(dx, dy, rotated(), stick.actions);
+    if (distance < .22) {
+      stick.flickFrom = undefined;
+      stick.flicked = false;
+      return false;
+    }
+    stick.flickFrom ??= time;
+    if (stick.flicked || time - stick.flickFrom > 105 || Math.abs(x) < 1.45 ||
+        Math.abs(x) < 2 * Math.abs(y)) return false;
+    stick.flicked = true;
+    return true;
+  }
+
+  doc.addEventListener('touchstart', event => {
+    reconcile(event.touches);
+    if (enabled()) for (const touch of event.changedTouches) {
+      const {identifier: id, clientX: x, clientY: y, target} = touch;
+      remove(id);
+      if (!stick && pad.contains(target)) {
+        const rect = pad.getBoundingClientRect();
+        const [left, top] = rotated() ? [y - rect.top, rect.right - x] : [x - rect.left, y - rect.top];
+        stick = {id, x, y, actions: [], flicked: false};
+        contacts.set(id, stick);
+        for (const [name, value] of Object.entries({left, top, 'knob-x': 0, 'knob-y': 0}))
+          ring.style.setProperty(`--${name}`, `${value}px`);
+        ring.hidden = false;
+      } else {
+        const button = target.closest('[data-touch]');
+        if (buttons.includes(button)) contacts.set(id, {button, actions: [button.dataset.touch]});
+      }
+    }
+    sync();
+  }, {capture: true, passive: true});
+
+  doc.addEventListener('touchmove', event => {
+    reconcile(event.touches);
+    let dash = false;
+    for (const touch of event.changedTouches) {
+      const contact = contacts.get(touch.identifier);
+      if (!contact) continue;
+      if (contact === stick) dash = moveStick(touch, event.timeStamp);
+      else if (!contact.button.contains(doc.elementFromPoint(touch.clientX, touch.clientY))) remove(touch.identifier);
+    }
+    sync();
+    if (dash) {
+      send('dash', true);
+      send('dash', false);
+    }
+  }, {capture: true, passive: true});
+
+  for (const type of ['touchend', 'touchcancel']) doc.addEventListener(type, event => {
+    for (const touch of event.changedTouches) remove(touch.identifier);
+    reconcile(event.touches);
+    sync();
+  }, {capture: true, passive: true});
+  doc.addEventListener('pointercancel', event => {
+    if (event.pointerType === 'touch' && contacts.size) reset();
+  }, {capture: true});
   root.addEventListener('contextmenu', event => event.preventDefault());
-  return () => {
-    padPointer = null;
-    for (const id of pointers.keys()) update(id, []);
-  };
+  return reset;
 }
 
 export function scrollRotatedMenu(shell, enabled) {
