@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { COLORS, CONTROLS, DEFENSE, OFFENSE, PICKUPS } from '../site/data.js';
 import { ARENAS, chooseArena, surfaceY } from '../site/arenas.js';
-import { DAMAGE_SCALE, Game, GROUND } from '../site/game.js';
+import { DAMAGE_SCALE, Game, GROUND, RETURN_DAMAGE_SCALE } from '../site/game.js';
 
 const empty = () => ({held: new Set(), pressed: new Set(), released: new Set()});
 const dt = 1 / 120;
@@ -82,13 +82,34 @@ test('dodge invulnerability expires before the dodge animation; three hits break
   advance(game, .18);
   assert.ok(b.dodge > 0 && !b.dodgeGrace);
   for (let i = 0; i < 3; i++) game.hit(a, b, 10, a.x);
-  assert.equal(b.health, 88);
+  assert.equal(b.health, 100 - 30 * DAMAGE_SCALE);
   assert.ok(b.stun > 0 && b.comboGrace > .4);
   game.hit(a, b, 10, a.x);
-  assert.equal(b.health, 88);
+  assert.equal(b.health, 100 - 30 * DAMAGE_SCALE);
   advance(game, .48);
   game.hit(a, b, 10, a.x);
-  assert.equal(b.health, 84);
+  assert.equal(b.health, 100 - 40 * DAMAGE_SCALE);
+});
+
+test('only one boomerang can fly at a time and a timed parry catches the return', () => {
+  const game = make(OFFENSE.find(w => w.id === 'boomerang'), DEFENSE[0], 140);
+  const [a, b] = game.players;
+  press(game, CONTROLS[0].attack);
+  advance(game, .4);
+  const [shot] = game.projectiles;
+  assert.ok(shot);
+  a.cooldown = 0;
+  a.meter = 100;
+  press(game, CONTROLS[0].attack, CONTROLS[0].super);
+  assert.equal(a.pendingAttack, false);
+  assert.equal(a.meter, 100);
+  Object.assign(shot, {returning: true, x: b.x + 39, y: b.y - 54});
+  const health = b.health;
+  press(game, CONTROLS[1].defend);
+  advance(game, .06);
+  assert.equal(b.health, health);
+  assert.equal(game.projectiles.length, 0);
+  assert.ok(a.parryStun > .5);
 });
 
 test('Spring Glove rushes into reach and deflects light but not heavy shots', () => {
@@ -125,9 +146,13 @@ for (const weapon of OFFENSE) {
     const basicDamage = 100 - b.health;
     assert.ok(basicDamage > 0);
     assert.ok(a.meter > 0 && b.meter > 0);
-    if (weapon.id === 'bow') assert.ok(Math.abs(basicDamage - 21 * DAMAGE_SCALE) < 1e-9);
-    if (weapon.id === 'boomerang') assert.ok(Math.abs(basicDamage - 14 * DAMAGE_SCALE) < 1e-9, 'outbound and returning hits');
+    if (weapon.id === 'bow') assert.ok(Math.abs(basicDamage - 18 * DAMAGE_SCALE) < 1e-9);
+    if (weapon.id === 'boomerang') assert.ok(Math.abs(basicDamage - 7 * (1 + RETURN_DAMAGE_SCALE) * DAMAGE_SCALE) < 1e-9, 'outbound and weaker returning hits');
     if (weapon.id === 'ice') assert.ok(b.buffs.chill > 0);
+    if (weapon.id === 'boomerang') {
+      for (let i = 0; i < 120 && game.projectiles.length; i++) game.step(dt, empty());
+      assert.equal(game.projectiles.length, 0);
+    }
     a.meter = 100;
     press(game, CONTROLS[0].super);
     assert.equal(game.notice.text, weapon.super);

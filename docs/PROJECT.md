@@ -38,38 +38,37 @@ Two kids sharing a laptop should be able to start a colorful, silly fighting gam
 
 The weapon budget balances damage over time against reach and safety. Close attacks can deal higher sustained damage because they require closing the gap. Heavy attacks reward an opening with larger hits or knockback and leave a longer recovery. Ranged attacks trade damage, flight distance, projectile speed, spread, and reload time; the picker describes each weapon's weakness.
 
-Run `npm run balance -- 48` for 40,320 simulated rounds: all 210 distinct pairings, both sides, 48 deterministic seeds on each of Rooftop and Meteor Ridge. Rounds use matching defenses, varied starting gaps and no crates. The bots approach and kite, predict incoming and returning shots, and use dash, dodge, jump, block, and edge escapes. Meteor Ridge retains its platforms, cliffs, and falling meteors. Unfinished rounds are scored by health at 30 seconds; near ties count as half a win. These are bot scores on two arenas, not estimates of human win rates.
+Run `npm run balance -- 16` for 13,440 simulated rounds: all 210 distinct pairings, both sides, 16 deterministic seeds on each of Rooftop and Meteor Ridge. Rounds use matching defenses, varied starting gaps, and no crates. The bots approach and kite, predict incoming and returning shots, and use dash, dodge, jump, block, and edge escapes. Meteor Ridge retains its platforms, cliffs, and falling meteors. Unfinished rounds are scored by health at 60 seconds; near ties count as half a win. These are bot scores on two arenas, not estimates of human win rates.
 
-The original bot ignored projectiles without a `delay` property. Replaying Boomerang vs Wind Fan on Rooftop with the backup branch's stats and 128 seeds per side, normalizing missing delay to zero changed Boomerang's result from 89.5% to 64.1%, without changing either weapon.
-
-| Offense | Normal HP per hit | Nominal reach (px) | Recovery (s) | Rooftop | Meteor Ridge |
+| Offense | Raw damage per normal hit | Nominal reach (px) | Base cooldown (s) | Rooftop | Meteor Ridge |
 |---|---:|---:|---:|---:|---:|
-| Knife | 9.4 | 80 + 18 | 0.3 | 48.1% | 41.4% |
-| Great Sword | 15 | 122 | 1.24 | 52.7% | 55.3% |
-| Bow | 10–21 | 535 | 0.42 | 50.4% | 48.7% |
-| Pop Pistol | 7.3 | 470 | 0.32 | 55.4% | 52.6% |
-| Spear | 10 | 159 | 0.72 | 47.1% | 54.7% |
-| Boomerang | 7 | 328 | 0.82 | 53.7% | 47.0% |
-| Ice Staff | 9.5 | 400 | 0.54 | 50.6% | 53.5% |
-| Moon Hammer | 15 | 101 | 1.34 | 46.0% | 51.8% |
-| Spring Glove | 9.5 | 82 + 51 | 0.45 | 39.4% | 34.2% |
-| Slingshot | 8 | 380 | 0.64 | 47.2% | 47.9% |
-| Spark Wand | 9 | 430 | 0.44 | 53.6% | 54.4% |
-| Paint Blaster | 3 | 345 | 0.76 | 51.5% | 51.7% |
-| Wind Fan | 8.5 | 470 | 0.46 | 51.4% | 53.9% |
-| Star Toss | 6 | 395 | 0.28 | 52.6% | 52.2% |
-| Foam Darts | 7.5 | 575 | 0.33 | 56.3% | 49.0% |
-| Confetti Cannon | 12.5 | 380 | 1.25 | 52.4% | 53.3% |
-| Ribbon Whip | 11 | 170 | 0.76 | 50.6% | 51.4% |
-| Glow Saber | 10 | 92 | 0.47 | 46.6% | 42.6% |
-| Bubble Blower | 8.7 | 395 | 0.53 | 50.8% | 53.0% |
-| Glow Disc | 8.5 | 320 | 0.56 | 47.8% | 51.6% |
-| Rocket Mitt | 10 | 250 | 0.86 | 45.7% | 49.9% |
+| Knife | 9.4 | 80 + 18 | 0.30 | 40.5% | 37.0% |
+| Great Sword | 15 | 122 | 1.24 | 50.3% | 47.9% |
+| Bow | 10–18 | 490 | 0.56 | 53.3% | 56.9% |
+| Pop Pistol | 8.1 | 485 | 0.32 | 52.0% | 47.0% |
+| Spear | 10 | 159 | 0.72 | 45.5% | 43.4% |
+| Boomerang | 7 | 328 | 0.82 | 50.6% | 46.0% |
+| Ice Staff | 9.5 | 400 | 0.54 | 60.9% | 65.1% |
+| Moon Hammer | 15 | 101 | 1.34 | 43.3% | 40.5% |
+| Spring Glove | 9.5 | 89 + 66 | 0.40 | 38.4% | 46.3% |
+| Slingshot | 8.8 | 390 | 0.57 | 38.1% | 47.6% |
+| Spark Wand | 9.4 | 430 | 0.40 | 47.2% | 50.4% |
+| Paint Blaster | 3.7 | 360 | 0.69 | 55.5% | 54.8% |
+| Wind Fan | 8.5 | 415 | 0.62 | 52.3% | 60.3% |
+| Star Toss | 7.4 | 425 | 0.28 | 43.9% | 43.4% |
+| Foam Darts | 8.5 | 575 | 0.33 | 47.0% | 47.0% |
+| Confetti Cannon | 12 | 380 | 1.42 | 55.9% | 60.4% |
+| Ribbon Whip | 11 | 170 | 0.76 | 58.1% | 48.0% |
+| Glow Saber | 10.5 | 98 | 0.44 | 44.1% | 41.4% |
+| Bubble Blower | 7.9 | 375 | 0.64 | 55.0% | 60.2% |
+| Glow Disc | 8.5 | 320 | 0.56 | 58.9% | 54.1% |
+| Rocket Mitt | 10 | 250 | 0.86 | 59.2% | 52.2% |
 
-Reach excludes the target hitbox and lists grounded lunge distance separately. Returning shots can connect twice; spread weapons can hit with more than one projectile. Bow recovery excludes charge time.
+Health damage is 35% of the raw value. Reach excludes the target hitbox and lists grounded lunges separately. The cooldown column excludes windup, travel, charge, and whiff recovery. Returning shots can hit twice, but the return deals 55% of outbound damage, can be parried to end the flight, and must finish before a new throw. Spread attacks can hit with multiple projectiles.
 
-The targeted pass gave Spring Glove a grounded lunge with brief protection against small, low-damage projectiles, Knife a shorter unprotected step, Foam Darts a narrower and slower projectile, and Wind Fan less knockback. No base damage changed.
+The previous release accepted Spring Glove below 40% overall. Combat v2 targets at least 19/21 overall within 40–60% and at most two matchups per arena outside 15–85%. After three passes, Rooftop reached **18/21 overall, 200/210 pairwise** and Meteor Ridge **16/21 overall, 207/210 pairwise**; both missed the target.
 
-Balance targets are 40–60% overall and 15–85% for each pairing, with up to two pairwise exceptions. Both maps landed at **20/21** overall and **209/210** pairwise. The two pairwise exceptions were Spring Glove vs Bubble Blower (14.6% on Rooftop) and Knife vs Wind Fan (13.5% on Meteor Ridge). Spring Glove's overall scores of 39.4% and 34.2% are a known exception accepted for this release.
+- Rooftop pairwise exceptions (first weapon's score): Knife vs Ribbon Whip **0.0%**, Knife vs Wind Fan **3.1%**, Spring Glove vs Bubble Blower **3.1%**, Bow vs Moon Hammer **93.8%**, Bow vs Spear **90.6%**, Paint Blaster vs Glow Saber **90.6%**, Foam Darts vs Ribbon Whip **9.4%**, Foam Darts vs Glow Saber **9.4%**, Knife vs Glow Disc **12.5%**, Spear vs Ice Staff **12.5%**.
+- Meteor Ridge: Boomerang vs Ice Staff **9.4%**, Ice Staff vs Ribbon Whip **90.6%**, Knife vs Bubble Blower **14.1%**.
 
-Glowwood ramp sanity check (`npm run balance -- 16 forest`, 6,720 rounds, not a release gate): **20/21** overall and **209/210** pairwise. Spring Glove was again the only overall outlier (35.9%) and went 0–32 against Pop Pistol in this bot run.
+Run `node difficulty.js` for the scripted 250 ms player's difficulty check. After tuning, its win rates were **89.7% / 66.7% / 32.1% / 7.1%** (Easy / Normal / Hard / Expert). Normal rounds had medians of **39.2s on Rooftop** and **38.1s on Meteor Ridge**, below the 45–90s target.

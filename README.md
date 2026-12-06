@@ -23,6 +23,8 @@ Four more arenas add different terrain: walk the forest ramps in **Glowwood**, c
 
 Choose **VS Computer** from the loadout screen or the phone or tablet's Online Duel screen. Pick **Easy**, **Normal**, **Hard**, or **Expert**. The computer gets a random loadout, and your last difficulty is remembered on that browser. Use the Player 1 keyboard controls or the on-screen touch controls. Once the game shows Offline Ready, you can start a computer match without internet.
 
+Watch for the weapon flash: press **Defend** just before contact to parry and stun the attacker, or dodge through the hit. Punish missed attacks while your opponent recovers. Falling off the arena still ends the round immediately.
+
 ## Play online
 
 On two computers, open **Play Online**. One player selects **Create room** and shares the four-character code or room link. The other opens the link or enters the code in **Join room**. Pick your own fighter; the host also picks the arena. Press **Ready**; the match starts when both players are ready. **Both** players use WASD to move, jump and dodge, and F, G and H to attack, defend and use a super. The room accepts exactly two players; after a match, both choose **Rematch** to play again.

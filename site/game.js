@@ -5,7 +5,8 @@ export { WIDTH, HEIGHT, GROUND } from './arenas.js';
 const GRAVITY = 1430;
 const MIN_X = 42;
 const MAX_X = WIDTH - MIN_X;
-export const DAMAGE_SCALE = .4;
+export const DAMAGE_SCALE = .35;
+export const RETURN_DAMAGE_SCALE = .55;
 export const PARRY_WINDOW = .15;
 export const attackWindup = (weapon, superMove = false) =>
   superMove ? .44 : .29 + Math.min(.12, Math.max(0, weapon.cooldown - .35) * .13);
@@ -202,6 +203,7 @@ export class Game {
       p.charging = false;
       return;
     }
+    if (p.weapon.id === 'boomerang' && this.projectiles.some(shot => shot.owner === p && shot.turnsAt)) return;
     if (pressed.has(k.super) && p.meter >= 100) {
       p.meter = 0;
       p.charging = false;
@@ -281,7 +283,7 @@ export class Game {
       }
       case 'bow':
         if (superMove) for (const vy of [-102, 0, 102]) shot(12, 760, {vy, radius: 11});
-        else shot(weapon.damage + 11 * p.charge, 640 + 260 * p.charge, {radius: 11});
+        else shot(weapon.damage + 8 * p.charge, 640 + 260 * p.charge, {radius: 11});
         break;
       case 'pistol':
         if (superMove) for (let i = 0; i < 5; i++) shot(7, 740, {delay: i * .085, radius: 9});
@@ -293,7 +295,7 @@ export class Game {
         break;
       case 'ice':
         shot(superMove ? 23 : weapon.damage, superMove ? 540 : 495,
-          {chill: superMove ? 4.5 : 2.4, radius: superMove ? 38 : 12});
+          {chill: superMove ? 3.65 : 1.7, radius: superMove ? 38 : 12});
         break;
       case 'slingshot':
         if (superMove) for (const vy of [-210, -130, -55]) shot(13, 710, {vy, gravity: 260, radius: 12});
@@ -304,13 +306,13 @@ export class Game {
         else shot(weapon.damage, 900, {radius: 8});
         break;
       case 'paint':
-        for (const vy of superMove ? [-155, -75, 0, 75, 155] : [-65, 0, 65]) {
+        for (const vy of superMove ? [-155, -75, 0, 75, 155] : [-58, 0, 58]) {
           shot(superMove ? 9 : weapon.damage, 620, {vy, radius: superMove ? 14 : 8, ...(superMove ? {life: 1.25} : {})});
         }
         break;
       case 'fan':
         shot(superMove ? 19 : weapon.damage, superMove ? 640 : 550,
-          {radius: superMove ? 37 : 22, force: superMove ? 3.0 : 2.5, ...(superMove ? {life: 1.24} : {})});
+          {radius: superMove ? 34 : 20, force: superMove ? 2.5 : 1.75, ...(superMove ? {life: 1.24} : {})});
         break;
       default: {
         const {speed, ...flight} = weapon.shot;
@@ -339,7 +341,7 @@ export class Game {
       this.effect('parry', target.x, target.y - 50, '#ffeb9b');
       this.announce('PARRY!', '#ffeb9b');
       this.emit('parry');
-      return;
+      return true;
     }
     if (target.dodgeGrace || target.comboGrace || target.bubble || target.buffs.star) {
       this.effect('block', target.x, target.y - 44, '#83f4ed');
@@ -429,10 +431,11 @@ export class Game {
           shot.y >= target.y - (target.crouch ? 45 : 99) - shot.radius &&
           shot.y <= target.y + shot.radius && !shot.struck?.has(target)) {
         if (shot.volley) shot.volley.connected = true;
-        if (target.gloveArmor > 0 && shot.radius <= 14 && shot.damage < 11) {
+        const damage = shot.damage * (shot.returning ? RETURN_DAMAGE_SCALE : 1);
+        if (target.gloveArmor > 0 && shot.radius <= 14 && damage < 11) {
           this.effect('block', target.x, target.y - 44, '#83f4ed');
           this.emit('block');
-        } else this.hit(shot.owner, target, shot.damage, shot.x - shot.vx * dt * 2, shot.chill, shot.force);
+        } else if (this.hit(shot.owner, target, damage, shot.x - shot.vx * dt * 2, shot.chill, shot.force)) return finish();
         if (!shot.turnsAt) return finish();
         shot.struck.add(target);
       }
