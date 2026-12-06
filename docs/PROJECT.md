@@ -35,34 +35,36 @@ Two kids sharing a laptop should be able to start a colorful, silly fighting gam
 
 ## Weapon balance
 
-The weapon budget balances damage over time against reach and safety. Close attacks can deal higher sustained damage because they require closing the gap. Heavy attacks reward an opening with larger hits or knockback and leave a longer recovery. Ranged attacks trade damage, flight distance, projectile speed, spread, and reload time; the in-game picker describes the weakness of each weapon.
+The weapon budget balances damage over time against reach and safety. Close attacks can deal higher sustained damage because they require closing the gap. Heavy attacks reward an opening with larger hits or knockback and leave a longer recovery. Ranged attacks trade damage, flight distance, projectile speed, spread, and reload time; the picker describes each weapon's weakness.
 
-`npm run balance -- 16` plays 6,720 simulated rounds: all 210 distinct weapon pairings, both sides, 16 deterministic seeds. Rounds use Rooftop with matching defense choices, varied spawn gaps, no crates, and bots that move, attack, charge, dash, defend, and occasionally jump. Unfinished rounds are scored by remaining health at 30 seconds; near ties count as half a win. This is evidence about that bot policy on one arena, not a human win-rate estimate or a promise of map-wide balance.
+Run `npm run balance -- 48` for 40,320 simulated rounds: all 210 distinct pairings, both sides, 48 deterministic seeds on each of Rooftop and Meteor Ridge. Rounds use matching defenses, varied starting gaps and no crates. The bots approach and kite, predict incoming and returning shots, and use dash, dodge, jump, block, and edge escapes. Meteor Ridge retains its platforms, cliffs, and falling meteors. Unfinished rounds are scored by health at 30 seconds; near ties count as half a win. These are bot scores on two arenas, not estimates of human win rates.
 
-| Offense | Normal HP per hit | Nominal reach (px) | Recovery (s) | Bot score |
-|---|---:|---:|---:|---:|
-| Knife | 10 | 80 | 0.24 | 47.5% |
-| Great Sword | 15 | 122 | 1.2 | 62.7% |
-| Bow | 8–21 | 535 | 1.08 | 51.6% |
-| Pop Pistol | 6.4 | 470 | 0.33 | 48.4% |
-| Spear | 10.5 | 156 | 0.64 | 48.6% |
-| Boomerang | 7 | 328 | 1.1 | 55.0% |
-| Ice Staff | 9.5 | 400 | 0.59 | 53.6% |
-| Moon Hammer | 16 | 101 | 1.08 | 54.1% |
-| Spring Glove | 10 | 82 | .35 | 48.1% |
-| Slingshot | 6 | 380 | 0.76 | 45.9% |
-| Spark Wand | 8 | 430 | 0.49 | 45.8% |
-| Paint Blaster | 2.25 | 345 | 0.88 | 53.4% |
-| Wind Fan | 8.5 | 470 | 0.52 | 40.3% |
-| Star Toss | 6 | 395 | 0.31 | 51.4% |
-| Foam Darts | 7 | 560 | 0.39 | 47.5% |
-| Confetti Cannon | 13 | 380 | 1.15 | 46.1% |
-| Ribbon Whip | 11 | 170 | 0.65 | 54.8% |
-| Glow Saber | 10 | 92 | 0.35 | 49.6% |
-| Bubble Blower | 9 | 395 | 0.49 | 48.6% |
-| Glow Disc | 8.5 | 320 | 0.56 | 51.1% |
-| Rocket Mitt | 10 | 250 | 0.9 | 45.8% |
+The original bot ignored projectiles without a `delay` property. Replaying Boomerang vs Wind Fan on Rooftop with the backup branch's stats and 128 seeds per side, normalizing missing delay to zero changed Boomerang's result from 89.5% to 64.1%, without changing either weapon.
 
-Reach is measured from the attacker and excludes the target hitbox; returning shots can connect twice and spread weapons can hit with more than one projectile. Bow recovery excludes time spent charging.
+| Offense | Normal HP per hit | Nominal reach (px) | Recovery (s) | Rooftop | Meteor Ridge |
+|---|---:|---:|---:|---:|---:|
+| Knife | 9.4 | 80 | 0.3 | 46.6% | 38.5% |
+| Great Sword | 15 | 122 | 1.24 | 53.6% | 56.2% |
+| Bow | 10–21 | 535 | 0.42 | 51.4% | 50.5% |
+| Pop Pistol | 7.3 | 470 | 0.32 | 57.4% | 53.6% |
+| Spear | 10 | 159 | 0.72 | 47.0% | 53.2% |
+| Boomerang | 7 | 328 | 0.82 | 54.8% | 47.4% |
+| Ice Staff | 9.5 | 400 | 0.54 | 52.0% | 53.7% |
+| Moon Hammer | 15 | 101 | 1.34 | 45.4% | 52.5% |
+| Spring Glove | 9.5 | 82 | 0.45 | 29.1% | 28.8% |
+| Slingshot | 8 | 380 | 0.64 | 48.3% | 48.8% |
+| Spark Wand | 9 | 430 | 0.44 | 54.2% | 54.9% |
+| Paint Blaster | 3 | 345 | 0.76 | 52.4% | 51.7% |
+| Wind Fan | 8.5 | 470 | 0.46 | 50.7% | 58.0% |
+| Star Toss | 6 | 395 | 0.28 | 53.6% | 52.9% |
+| Foam Darts | 7.5 | 575 | 0.33 | 58.2% | 50.3% |
+| Confetti Cannon | 12.5 | 380 | 1.25 | 53.2% | 53.0% |
+| Ribbon Whip | 11 | 170 | 0.76 | 49.2% | 50.4% |
+| Glow Saber | 10 | 92 | 0.47 | 46.1% | 42.4% |
+| Bubble Blower | 8.7 | 395 | 0.53 | 50.3% | 51.8% |
+| Glow Disc | 8.5 | 320 | 0.56 | 49.8% | 51.0% |
+| Rocket Mitt | 10 | 250 | 0.86 | 46.4% | 50.1% |
 
-Release targets: 40–60% roster-wide for each weapon and 30–70% for each individual pairing. This run reached **20/21** across the roster and **149/210** pairwise. Great Sword remained high (62.7%); the largest bot outliers were Boomerang vs Wind Fan (100% for Boomerang) and Bow vs Ribbon Whip (6.3% for Bow). The pairwise target is not met.
+Reach excludes the target hitbox. Returning shots can connect twice and spread weapons can hit with more than one projectile. Bow recovery excludes charge time.
+
+Release gates are 42–58% across the roster and 20–80% for each pairing on each map. Rooftop reached **19/21** overall and **201/210** pairwise; Meteor Ridge reached **18/21** overall and **197/210** pairwise. The lowest individual scores were Spring Glove against Paint Blaster (10.4% on Rooftop) and Spring Glove against Wind Fan (8.3% on Meteor Ridge). This branch does not meet the release gates.

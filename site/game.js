@@ -166,7 +166,7 @@ export class Game {
     }
     if (p.weapon.id === 'bow') {
       if (pressed.has(k.attack) && !p.cooldown) { p.charge = 0; p.charging = true; }
-      if (p.charging && held.has(k.attack)) p.charge = Math.min(1, p.charge + dt / .85);
+      if (p.charging && held.has(k.attack)) p.charge = Math.min(1, p.charge + dt / .69);
       if (p.charging && released.has(k.attack)) { p.charging = false; this.attack(p); }
     } else if ((held.has(k.attack) || pressed.has(k.attack)) && !p.cooldown) {
       this.attack(p);
@@ -193,11 +193,11 @@ export class Game {
       case 'ribbon':
       case 'saber':
       case 'gauntlet': {
-        const range = superMove ? weapon.meleeSuper?.range ?? {knife: 119, sword: 207, spear: 240, hammer: 177, gauntlet: 134}[weapon.id] : weapon.range;
+        const range = superMove ? weapon.meleeSuper?.range ?? {knife: 119, sword: 186, spear: 240, hammer: 177, gauntlet: 134}[weapon.id] : weapon.range;
         this.effect('slash', p.x, mid, p.color, {range, face: p.face});
         if (Math.abs(target.x - p.x) <= range && Math.abs(mid - (target.y - (target.crouch ? 25 : 55))) < (superMove ? 94 : 51)) {
-          this.hit(p, target, superMove ? weapon.meleeSuper?.damage ?? {knife: 31, sword: 41, spear: 34, hammer: 39, gauntlet: 33}[weapon.id] : weapon.damage, p.x,
-            0, (weapon.id === 'hammer' || (weapon.id === 'gauntlet' && superMove)) ? 1.65 : 1);
+          this.hit(p, target, superMove ? weapon.meleeSuper?.damage ?? {knife: 30, sword: 35, spear: 34, hammer: 36, gauntlet: 28}[weapon.id] : weapon.damage, p.x,
+            0, (weapon.id === 'hammer' || (weapon.id === 'gauntlet' && superMove)) ? 1.42 : 1);
         }
         if (superMove && weapon.id === 'spear') {
           const distance = Math.min(120, Math.max(0, Math.abs(target.x - p.x) - 36));
@@ -207,7 +207,7 @@ export class Game {
       }
       case 'bow':
         if (superMove) for (const vy of [-102, 0, 102]) shot(12, 760, {vy, radius: 11});
-        else shot(weapon.damage + 13 * p.charge, 560 + 300 * p.charge);
+        else shot(weapon.damage + 11 * p.charge, 640 + 260 * p.charge, {radius: 11});
         break;
       case 'pistol':
         if (superMove) for (let i = 0; i < 5; i++) shot(7, 740, {delay: i * .085, radius: 9});
@@ -223,7 +223,7 @@ export class Game {
         break;
       case 'slingshot':
         if (superMove) for (const vy of [-210, -130, -55]) shot(13, 710, {vy, gravity: 260, radius: 12});
-        else shot(weapon.damage, 660, {vy: -100, gravity: 245, radius: 9});
+        else shot(weapon.damage, 675, {vy: -64, gravity: 205, radius: 11});
         break;
       case 'spark':
         if (superMove) for (let i = 0; i < 3; i++) shot(10, 870, {delay: i * .085, radius: 14});
