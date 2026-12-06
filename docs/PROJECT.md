@@ -18,9 +18,12 @@ Two kids sharing a laptop should be able to start a colorful, silly fighting gam
 - The compact controls avoid the number pad. Laptop key rollover is a hardware limit; this game never assumes an individual keyboard supports every three- or four-key combination.
 - All game assets are local. A service worker precaches the game on HTTPS or localhost; the manifest lets compatible browsers install it. The source can also be served as-is from `site/`.
 - Use stylized effects and a foam Pop Pistol. Losing a round is a cartoon knockout, not a graphic injury.
+- Scale the arena to the available laptop viewport while maintaining its 2:1 aspect ratio. Touch devices show a physical-keyboard notice rather than touch controls.
+- Deploy `dist/` to the Cloudflare static-assets Worker `stickman-duo`. Future releases can use `npm run deploy` with an authenticated Wrangler account. The `_headers` rule lets browsers revalidate the service worker rather than hold it in a long HTTP cache.
 
 ## Status
 
 - Implemented: loadouts, rooftop arena, weapons and supers, defenses, pickups, match loop, mute, pause and rematch.
 - Implemented: installable/offline shell, local run script and static distribution.
-- Pending: public hosting, and playtesting with children on multiple physical laptop keyboards.
+- Hosted: [stickman.tianyuzhu.com](https://stickman.tianyuzhu.com/).
+- Pending: playtesting with children on multiple physical laptop keyboards.
