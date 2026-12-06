@@ -136,7 +136,7 @@ export function packSnapshot(game, sounds = []) {
   const {players, projectiles, crates, effects, hazards, arena, round, time, phase, timer, winner, notice} = game;
   return {
     players: players.map(({weapon, defense, color, ...rest}) => rest),
-    projectiles: projectiles.map(({owner, struck, ...rest}) => ({...rest, owner: owner.i})),
+    projectiles: projectiles.map(({owner, struck, volley, ...rest}) => ({...rest, owner: owner.i})),
     crates: crates.map(({type, ...rest}) => ({...rest, type: type.id})),
     effects, hazards, arena: arena.id, round, time, phase, timer, winner: winner?.i ?? null, notice, sounds,
   };

@@ -2,14 +2,14 @@ import { CONTROLS } from './data.js';
 import { surfaceY, walkSurface } from './arenas.js';
 
 export const BOT_DIFFICULTIES = {
-  easy: {reaction: .32, aim: 28, defense: .28, dash: .32, super: .35, ledges: .55, crates: .15},
-  normal: {reaction: .21, aim: 16, defense: .57, dash: .63, super: .62, ledges: .78, crates: .4},
-  hard: {reaction: .135, aim: 9, defense: .79, dash: .85, super: .82, ledges: .92, crates: .68},
-  expert: {reaction: .085, aim: 4, defense: .91, dash: .95, super: .94, ledges: .98, crates: .88},
+  easy: {reaction: .60, aim: 55, defense: .12, dash: .25, super: .15, ledges: .62, crates: .15, parry: 0, rest: .90},
+  normal: {reaction: .25, aim: 24, defense: .49, dash: .57, super: .57, ledges: .81, crates: .44, parry: .22, rest: .25},
+  hard: {reaction: .15, aim: 12, defense: .72, dash: .79, super: .77, ledges: .92, crates: .65, parry: .45, rest: .17},
+  expert: {reaction: .085, aim: 4, defense: .91, dash: .95, super: .94, ledges: .98, crates: .88, parry: .70, rest: .04},
 };
 
 export function policy(random, settings) {
-  return {random, think: 0, held: new Set(), patience: random(), guard: random(), rhythm: .055 + random() * .105,
+  return {random, think: 0, nextAttack: 0, held: new Set(), patience: random(), guard: random(), rhythm: .055 + random() * .105,
     approach: random(), vertical: random(), settings};
 }
 
@@ -49,14 +49,18 @@ export function drive(game, p, ai, input) {
     const distance = Math.abs(target.x - p.x);
     const estimatedDistance = settings ? distance + (ai.random() * 2 - 1) * settings.aim : distance;
     const level = Math.abs(target.y - p.y);
-    const range = p.weapon.range ? p.weapon.range + (game.platforms[p.groundId] ? p.weapon.lunge ?? 0 : 0) : p.weapon.reach;
+    const range = p.weapon.range ? p.weapon.range + (game.platforms[p.groundId] ? p.weapon.lunge ?? 19 : 0) : p.weapon.reach;
     const desired = range * (p.weapon.range ? .62 + ai.patience * .28 : .28 + ai.patience * .59);
     const ground = game.platforms[p.groundId];
     const safe = x => game.arena.walls || game.platforms.some(s => x > s.x + 16 && x < s.x + s.w - 16 &&
       (!game.arena.terrain || surfaceY(s, x) > p.y - 120));
     const incoming = projectileThreat(game, p, target, .12 + ai.guard * .19);
-    const imminentMelee = distance < (target.weapon.range ?? 0) + (target.weapon.lunge ?? 0) + 16 &&
-      Boolean(target.weapon.range) && target.cooldown < .07 && level < 48;
+    const imminentMelee = target.pendingAttack && target.windup <= .15 &&
+      distance < (target.weapon.range ?? 0) + (target.weapon.lunge ?? 19) + (target.pendingSuper ? 55 : 16) &&
+      Boolean(target.weapon.range) && level < 58;
+    const firstShot = target.windup + Math.max(0, distance - 44) / (target.weapon.shot?.speed ?? 650);
+    const imminentShot = target.pendingAttack && !target.weapon.range && firstShot <= .15 &&
+      (p.x - target.x) * target.face > 0 && level < 55;
     const hazard = game.hazards.find(h => Math.abs(h.x - p.x) < h.radius + 26);
     const shouldApproach = distance > desired + 12;
     const shouldRetreat = (!p.weapon.range && distance < desired * .78 ||
@@ -102,11 +106,18 @@ export function drive(game, p, ai, input) {
     }
 
     let guarding = false;
-    if (!hazard && (incoming || imminentMelee) && !p.dodge && !p.bubble && ai.random() < (.30 + ai.guard * .57) * (settings?.defense ?? 1)) {
+    const timing = imminentMelee || imminentShot || incoming?.time <= .13;
+    const tryParry = timing && !p.parryCooldown && !previous.has(keys.defend) &&
+      ai.random() < (settings?.parry ?? .33 + ai.guard * .30);
+    if (!hazard && tryParry && !p.pendingAttack && !p.recovery && !p.stun && !p.dodge) {
+      held.add(keys.defend);
+      guarding = true;
+    } else if (!hazard && (incoming || imminentMelee || imminentShot) && !p.dodge && !p.bubble &&
+        ai.random() < (.30 + ai.guard * .57) * (settings?.defense ?? 1)) {
       const behind = incoming && (incoming.shot.x - p.x) * ahead < 0;
       const dodge = ground && !p.dodgeCooldown && !previous.has(keys.down) &&
         safe(p.x + (held.has(walking) ? ahead : -ahead) * 120);
-      if (dodge && (behind || imminentMelee || ai.random() < ai.approach)) {
+      if (dodge && (behind || imminentMelee || imminentShot || ai.random() < ai.approach)) {
         if (!held.has(walking)) held.add(retreat);
         held.add(keys.down);
       } else if (canJump && incoming && incoming.time > .085 && (behind || ai.random() < ai.vertical)) {
@@ -116,19 +127,23 @@ export function drive(game, p, ai, input) {
         guarding = p.defense.id !== 'bubble';
       }
     }
-    if (!guarding && !held.has(keys.down)) {
+    if (!guarding && !held.has(keys.down) && (!settings || game.time >= ai.nextAttack || p.charging)) {
       if (p.meter >= 100 && !previous.has(keys.super) && estimatedDistance < (p.weapon.meleeSuper?.range ?? range * (p.weapon.range ? 1.51 : 1)) && level < 65 && (!settings || ai.random() < settings.super)) held.add(keys.super);
       if (p.weapon.id === 'bow') {
         const chargeGoal = distance < 175 ? .13 + ai.patience * .22 : .33 + ai.patience * .66;
         if ((p.charging && p.charge < chargeGoal) ||
             (!p.charging && !p.cooldown && !previous.has(keys.attack) && estimatedDistance <= range && level < 75)) held.add(keys.attack);
-      } else if (estimatedDistance <= range + (p.weapon.range ? 0 : 14) && level < (p.weapon.range ? 51 : 70)) held.add(keys.attack);
+      } else if ((!settings || !previous.has(keys.attack) && !p.pendingAttack && !p.cooldown && !p.recovery && !p.stun) &&
+          estimatedDistance <= range + (p.weapon.range ? 0 : 14) && level < (p.weapon.range ? 51 : 70)) held.add(keys.attack);
     }
+    if (settings && (held.has(keys.attack) && !previous.has(keys.attack) || held.has(keys.super)))
+      ai.nextAttack = game.time + settings.rest * (.8 + ai.random() * .4);
     for (const k of held) if (!previous.has(k)) input.pressed.add(k);
     for (const k of previous) if (!held.has(k)) input.released.add(k);
     ai.think = game.time + (settings?.reaction ?? ai.rhythm) * (.75 + ai.random() * .5);
   }
-  for (const k of ai.held) input.held.add(k);
+  for (const k of ai.held) if (!ai.settings || k !== keys.attack || p.weapon.id === 'bow') input.held.add(k);
+  if (ai.settings?.parry === 0 && input.pressed.has(keys.defend)) (input.earlyGuard ??= new Set()).add(keys.defend);
 }
 
 export function createBot(difficulty, random = Math.random) {

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { COLORS, CONTROLS, DEFENSE, OFFENSE, PICKUPS } from '../site/data.js';
 import { ARENAS, chooseArena, surfaceY } from '../site/arenas.js';
-import { Game, GROUND } from '../site/game.js';
+import { DAMAGE_SCALE, Game, GROUND } from '../site/game.js';
 
 const empty = () => ({held: new Set(), pressed: new Set(), released: new Set()});
 const dt = 1 / 120;
@@ -38,11 +38,65 @@ test('both control sets act in the same frame and a dodge avoids damage', () => 
   assert.ok(b.crouch && !b.dodge);
 });
 
+test('an attack flashes before impact and a miss locks out another attack briefly', () => {
+  const game = make(OFFENSE[0], DEFENSE[0], 145);
+  const [a, b] = game.players;
+  press(game, CONTROLS[0].attack);
+  assert.ok(a.pendingAttack && a.windup > .25);
+  advance(game, .25);
+  assert.equal(b.health, 100);
+  advance(game, .06);
+  assert.equal(a.pendingAttack, false);
+  assert.ok(a.recovery > .18);
+  press(game, CONTROLS[0].attack, CONTROLS[0].dash);
+  assert.equal(a.pendingAttack, false);
+  assert.equal(a.dash, 0);
+});
+
+test('a late defend parries, cancels the attacker and creates a punish window', () => {
+  for (const defense of DEFENSE) {
+    const game = make(OFFENSE[0], defense);
+    const [a, b] = game.players;
+    const events = [];
+    game.emit = event => events.push(event);
+    press(game, CONTROLS[0].attack);
+    advance(game, .20);
+    press(game, CONTROLS[1].defend);
+    advance(game, .1);
+    assert.equal(b.health, 100, defense.id);
+    assert.ok(a.stun > .55);
+    assert.equal(b.parryWindow, 0);
+    assert.ok(events.includes('parry'));
+    assert.equal(game.notice.text, 'PARRY!');
+    press(game, CONTROLS[0].attack, CONTROLS[0].super);
+    assert.equal(a.pendingAttack, false);
+  }
+});
+
+test('dodge invulnerability expires before the dodge animation; three hits break a chain', () => {
+  const game = make();
+  const [a, b] = game.players;
+  press(game, CONTROLS[1].down);
+  game.hit(a, b, 10, a.x);
+  assert.equal(b.health, 100);
+  advance(game, .18);
+  assert.ok(b.dodge > 0 && !b.dodgeGrace);
+  for (let i = 0; i < 3; i++) game.hit(a, b, 10, a.x);
+  assert.equal(b.health, 88);
+  assert.ok(b.stun > 0 && b.comboGrace > .4);
+  game.hit(a, b, 10, a.x);
+  assert.equal(b.health, 88);
+  advance(game, .48);
+  game.hit(a, b, 10, a.x);
+  assert.equal(b.health, 84);
+});
+
 test('Spring Glove rushes into reach and deflects light but not heavy shots', () => {
   const game = make(OFFENSE.find(w => w.id === 'gauntlet'), DEFENSE[0], 126);
   const [glove, target] = game.players;
   const start = glove.x;
   press(game, CONTROLS[0].attack);
+  advance(game, .32);
   assert.ok(glove.x > start + 40);
   assert.ok(target.health < 100);
   const shot = {owner: target, x: glove.x, y: glove.y - 55, vx: 0, vy: 0, life: 1, age: 0, radius: 8};
@@ -51,7 +105,7 @@ test('Spring Glove rushes into reach and deflects light but not heavy shots', ()
   assert.equal(glove.health, 100);
   game.projectiles.push({...shot, damage: 13});
   game.updateProjectiles(dt);
-  assert.equal(glove.health, 87);
+  assert.equal(glove.health, 100 - 13 * DAMAGE_SCALE);
 });
 
 for (const weapon of OFFENSE) {
@@ -71,8 +125,8 @@ for (const weapon of OFFENSE) {
     const basicDamage = 100 - b.health;
     assert.ok(basicDamage > 0);
     assert.ok(a.meter > 0 && b.meter > 0);
-    if (weapon.id === 'bow') assert.equal(basicDamage, 21);
-    if (weapon.id === 'boomerang') assert.equal(basicDamage, 14, 'outbound and returning hits');
+    if (weapon.id === 'bow') assert.ok(Math.abs(basicDamage - 21 * DAMAGE_SCALE) < 1e-9);
+    if (weapon.id === 'boomerang') assert.ok(Math.abs(basicDamage - 14 * DAMAGE_SCALE) < 1e-9, 'outbound and returning hits');
     if (weapon.id === 'ice') assert.ok(b.buffs.chill > 0);
     a.meter = 100;
     press(game, CONTROLS[0].super);
@@ -89,11 +143,12 @@ test('Shield protects in front, bubble protects everywhere and recharges, thorns
     const game = make(OFFENSE[0], defense);
     const [a, b] = game.players;
     press(game, CONTROLS[1].defend);
+    advance(game, .16, [CONTROLS[1].defend]);
     game.hit(a, b, 10, a.x);
     if (defense.id === 'shield') {
       assert.ok(b.health > 97 && b.health < 100);
       game.hit(a, b, 10, b.x + 40);
-      assert.ok(b.health < 88);
+      assert.ok(b.health < 96);
     } else if (defense.id === 'bubble') {
       game.hit(a, b, 10, b.x + 40);
       assert.equal(b.health, 100);
@@ -119,8 +174,8 @@ for (const pickup of PICKUPS) {
     advance(game, 4);
     assert.equal(game.crates.length, 0);
     switch (pickup.id) {
-      case 'heal': assert.equal(a.health, 80); break;
-      case 'power': game.hit(a, b, 10, a.x); assert.equal(b.health, 85); break;
+      case 'heal': assert.equal(a.health, 51 + 29 * DAMAGE_SCALE); break;
+      case 'power': game.hit(a, b, 10, a.x); assert.equal(b.health, 100 - 15 * DAMAGE_SCALE); break;
       case 'speed': advance(game, .1, [CONTROLS[0].left]); assert.ok(a.x < 355); break;
       case 'jump':
         press(game, CONTROLS[0].jump);
@@ -131,7 +186,7 @@ for (const pickup of PICKUPS) {
         break;
       case 'super': assert.equal(a.meter, 100); break;
       case 'star': game.hit(b, a, 10, b.x); assert.equal(a.health, 51); break;
-      case 'trap': assert.equal(a.health, 34); break;
+      case 'trap': assert.equal(a.health, 51 - 17 * DAMAGE_SCALE); break;
     }
   });
 }
@@ -255,10 +310,10 @@ test('moving platforms carry standing fighters; walking into a cliff loses a rou
 test('Meteor Ridge warns before the drop, and a meteor can knock out a stationary fighter', () => {
   const game = enterArena('meteor');
   const [, b] = game.players;
-  b.health = 40;
+  b.health = 40 * DAMAGE_SCALE;
   advance(game, 3.4);
   assert.ok(game.hazards[0].warning > 0);
-  assert.equal(b.health, 40);
+  assert.equal(b.health, 40 * DAMAGE_SCALE);
   advance(game, 2.25);
   assert.equal(game.phase, 'result');
   assert.equal(game.winner.i, 0);

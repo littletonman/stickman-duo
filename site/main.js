@@ -43,9 +43,11 @@ const refreshLocalArena = createArenaPicker($('local-arena'), value => {
 refreshLocalArena(localArena);
 
 const notes = {
+  windup: [650, 820, .09, 'sine', .023],
   attack: [340, 158, .085, 'triangle', .035],
   hit: [173, 74, .15, 'square', .045],
   block: [430, 650, .13, 'triangle', .045],
+  parry: [870, 1380, .26, 'triangle', .085],
   jump: [275, 460, .11, 'sine', .055],
   dash: [350, 95, .16, 'triangle', .04],
   pickup: [560, 1050, .23, 'sine', .075],
@@ -112,9 +114,11 @@ const guest = () => networked() && online.state?.slot === 1;
 const touchControls = $('touch-controls');
 const computerSettings = $('computer-settings');
 const computerDifficulty = $('computer-difficulty');
+let seenCombatTips = false;
 try {
   const stored = localStorage.getItem('stickman-duo-difficulty');
   if (Object.hasOwn(BOT_DIFFICULTIES, stored)) computerDifficulty.value = stored;
+  seenCombatTips = localStorage.getItem('stickman-duo-combat-tips') === 'seen';
 } catch {}
 const coarse = matchMedia('(pointer: coarse)');
 const portrait = matchMedia('(orientation: portrait)');
@@ -233,6 +237,16 @@ function startBattle(selected = loadouts, computer = null) {
   shell.scrollTop = 0;
   window.scrollTo(0, 0);
   drawBattle();
+  if (computer && !seenCombatTips) {
+    seenCombatTips = true;
+    try { localStorage.setItem('stickman-duo-combat-tips', 'seen'); } catch {}
+    paused = true;
+    showOverlay(false);
+    $('overlay-kicker').textContent = 'FIRST MATCH';
+    $('overlay-title').textContent = 'Watch for the flash';
+    $('overlay-copy').textContent = 'Press Defend just before the hit to PARRY and stun your opponent. Dodge to slip past a hit, then strike while they recover.';
+    $('resume').textContent = 'Let’s fight';
+  }
 }
 
 function leaveBattle(toRoom = false) {

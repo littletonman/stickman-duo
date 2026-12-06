@@ -5,6 +5,10 @@ export { WIDTH, HEIGHT, GROUND } from './arenas.js';
 const GRAVITY = 1430;
 const MIN_X = 42;
 const MAX_X = WIDTH - MIN_X;
+export const DAMAGE_SCALE = .4;
+export const PARRY_WINDOW = .15;
+export const attackWindup = (weapon, superMove = false) =>
+  superMove ? .44 : .29 + Math.min(.12, Math.max(0, weapon.cooldown - .35) * .13);
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
 const buffs = () => ({power: 0, speed: 0, jump: 0, star: 0, chill: 0});
 
@@ -14,7 +18,9 @@ function fighter(loadout, i, [x, y], groundId, wins = 0) {
     guarding: false, bubble: 0, bubbleCooldown: 0, crouch: false, dodge: 0,
     dodgeCooldown: 0, dodgeDir: 1, charge: 0, charging: false, swing: 0,
     flash: 0, stun: 0, buffs: buffs(), knock: 0, lean: 0, spin: 0, flail: 0,
-    dash: 0, dashCooldown: 0, dashDir: 1, tapDir: 0, tapTime: -1, gloveArmor: 0};
+    dash: 0, dashCooldown: 0, dashDir: 1, tapDir: 0, tapTime: -1, gloveArmor: 0,
+    windup: 0, pendingAttack: false, pendingSuper: false, recovery: 0, cast: 0,
+    dodgeGrace: 0, parryWindow: 0, parryCooldown: 0, parryStun: 0, combo: 0, comboTime: 0, comboGrace: 0};
 }
 
 export class Game {
@@ -34,7 +40,7 @@ export class Game {
       phase: 'intro', timer: 1.6, winner: null, notice: null});
   }
 
-  step(dt, {held, pressed, released}) {
+  step(dt, {held, pressed, released, earlyGuard}) {
     if (this.phase === 'over') return;
     this.effects = this.effects.filter(effect => (effect.life -= dt) > 0);
     if (this.notice && (this.notice.life -= dt) <= 0) this.notice = null;
@@ -52,7 +58,7 @@ export class Game {
     const previous = this.platforms;
     this.time += dt;
     this.platforms = platformsAt(this.arena, this.time);
-    for (const p of this.players) this.move(p, dt, held, pressed, previous);
+    for (const p of this.players) this.move(p, dt, held, pressed, previous, earlyGuard);
     const [a, b] = this.players;
     if (Math.abs(a.y - b.y) < 49 && Math.abs(a.x - b.x) < 32) {
       const side = a.x <= b.x ? 1 : -1;
@@ -61,7 +67,7 @@ export class Game {
       b.x = this.boundX(b.x + shift * side);
       for (const p of [a, b]) if (this.arena.terrain && p.groundId >= 0) this.followTerrain(p);
     }
-    for (const p of this.players) p.face = this.players[1 - p.i].x >= p.x ? 1 : -1;
+    for (const p of this.players) if (!p.pendingAttack) p.face = this.players[1 - p.i].x >= p.x ? 1 : -1;
     for (const p of this.players) this.act(p, dt, held, pressed, released);
     this.updateProjectiles(dt);
     if ((this.dropIn -= dt) <= 0) {
@@ -89,11 +95,14 @@ export class Game {
     if (landing) p.y = surfaceY(landing, p.x);
   }
 
-  move(p, dt, held, pressed, previous) {
+  move(p, dt, held, pressed, previous, earlyGuard) {
     if (p.health <= 0) return;
-    for (const key of ['bubble', 'bubbleCooldown', 'dash', 'dashCooldown', 'dodge', 'dodgeCooldown', 'cooldown', 'swing', 'flash', 'stun', 'gloveArmor']) {
+    for (const key of ['bubble', 'bubbleCooldown', 'dash', 'dashCooldown', 'dodge', 'dodgeCooldown',
+      'cooldown', 'swing', 'flash', 'stun', 'gloveArmor', 'windup', 'recovery',
+      'dodgeGrace', 'parryWindow', 'parryCooldown', 'parryStun', 'comboTime', 'comboGrace']) {
       p[key] = Math.max(0, p[key] - dt);
     }
+    if (!p.comboTime) p.combo = 0;
     for (const key in p.buffs) p.buffs[key] = Math.max(0, p.buffs[key] - dt);
     const k = CONTROLS[p.i];
     const direction = Number(held.has(k.right)) - Number(held.has(k.left));
@@ -105,7 +114,9 @@ export class Game {
       p.x += surface.x - oldGround.x;
       p.y = surfaceY(surface, p.x);
     }
-    const dash = pressed.has(k.dash) || (tap && tap === p.tapDir && this.time - p.tapTime <= .25);
+    const free = !p.stun && !p.recovery && !p.pendingAttack;
+    const dash = !p.parryStun && !p.recovery && !p.pendingAttack &&
+      (pressed.has(k.dash) || (tap && tap === p.tapDir && this.time - p.tapTime <= .25));
     if (dash && !p.dashCooldown) {
       p.dash = .19;
       p.dashDir = direction || tap || p.tapDir || p.face;
@@ -115,26 +126,33 @@ export class Game {
       this.emit('dash');
     } else if (tap) p.tapTime = this.time;
     if (tap) p.tapDir = tap;
-    p.guarding = held.has(k.defend) && p.defense.id !== 'bubble';
-    if (p.defense.id === 'bubble' && pressed.has(k.defend) && !p.bubbleCooldown) {
+    if (free && pressed.has(k.defend) && !p.parryCooldown && !earlyGuard?.has(k.defend)) {
+      p.parryWindow = PARRY_WINDOW;
+      p.parryCooldown = .55;
+    }
+    p.guarding = free && held.has(k.defend) && p.defense.id !== 'bubble';
+    if (free && p.defense.id === 'bubble' && pressed.has(k.defend) && !p.bubbleCooldown) {
       p.bubble = 1.05;
       p.bubbleCooldown = 5;
       this.emit('block');
     }
-    if (ground && pressed.has(k.down) && !p.dodgeCooldown) {
+    if (free && ground && pressed.has(k.down) && !p.dodgeCooldown) {
       p.dodge = .24;
+      p.dodgeGrace = .16;
       p.dodgeDir = direction || -p.face;
       p.dodgeCooldown = .9;
       this.emit('dash');
     }
     p.crouch = ground && (held.has(k.down) || p.dodge > 0);
-    if (pressed.has(k.jump) && !p.crouch && (ground || p.jumps < (p.buffs.jump ? 3 : 2))) {
+    if (free && pressed.has(k.jump) && !p.crouch && (ground || p.jumps < (p.buffs.jump ? 3 : 2))) {
       p.vy = ground ? -610 : -530;
       p.jumps = ground ? 1 : Math.max(2, p.jumps + 1);
       this.emit('jump');
     }
     const speed = 290 * (p.buffs.speed ? 1.38 : 1) * (p.buffs.chill ? .54 : 1);
-    const drive = p.dodge ? p.dodgeDir * 510 : p.dash ? p.dashDir * 710 : direction * speed * (p.crouch ? .43 : p.guarding ? .52 : p.stun ? .3 : 1);
+    const drive = p.dodge ? p.dodgeDir * 510 : p.dash ? p.dashDir * 710 :
+      direction * speed * (p.stun ? .20 : p.recovery ? .46 : p.crouch ? .43 : p.guarding ? .52 :
+        p.pendingAttack && !p.weapon.range ? .18 : 1);
     p.knock *= Math.exp(-dt * (ground ? 8 : 3.8));
     const slope = (surface?.rise ?? 0) / (surface?.w ?? 1);
     p.vx = drive + p.knock + (p.vy >= 0 ? slope * (p.knock || p.dodge ? 99 : 18) : 0);
@@ -172,37 +190,58 @@ export class Game {
 
   act(p, dt, held, pressed, released) {
     const k = CONTROLS[p.i];
-    if (p.health <= 0 || p.dodge || p.guarding) {
+    if (p.pendingAttack && p.health > 0) {
+      if (p.windup <= 0) {
+        p.pendingAttack = false;
+        this.attack(p, p.pendingSuper);
+        p.pendingSuper = false;
+      }
+      return;
+    }
+    if (p.health <= 0 || p.dodge || p.guarding || p.stun || p.recovery) {
       p.charging = false;
       return;
     }
     if (pressed.has(k.super) && p.meter >= 100) {
       p.meter = 0;
       p.charging = false;
-      this.attack(p, true);
+      this.windup(p, true);
       return;
     }
     if (p.weapon.id === 'bow') {
       if (pressed.has(k.attack) && !p.cooldown) { p.charge = 0; p.charging = true; }
       if (p.charging && held.has(k.attack)) p.charge = Math.min(1, p.charge + dt / .69);
-      if (p.charging && released.has(k.attack)) { p.charging = false; this.attack(p); }
+      if (p.charging && released.has(k.attack)) { p.charging = false; this.windup(p); }
     } else if ((held.has(k.attack) || pressed.has(k.attack)) && !p.cooldown) {
-      this.attack(p);
+      this.windup(p);
     }
+  }
+
+  windup(p, superMove = false) {
+    p.windup = attackWindup(p.weapon, superMove);
+    p.pendingAttack = true;
+    p.pendingSuper = superMove;
+    p.parryWindow = 0;
+    if (!p.weapon.range) p.dash = 0;
+    if (superMove) this.announce(p.weapon.super, p.color);
+    this.emit('windup');
   }
 
   attack(p, superMove = false) {
     const weapon = p.weapon;
     const target = this.players[1 - p.i];
     let mid = p.y - (p.crouch ? 30 : 56);
-    const shot = (damage, speed, opts = {}) => this.projectiles.push({
-      owner: p, damage, x: p.x + p.face * 25, y: mid, vx: p.face * speed, vy: 0,
-      life: superMove ? 2 : (weapon.reach - 25) / speed, radius: 7, age: 0, type: weapon.id, ...opts,
-    });
-    p.cooldown = superMove ? .8 : weapon.cooldown;
+    const volley = {cast: ++p.cast, remaining: 0, connected: false};
+    const shot = (damage, speed, opts = {}) => {
+      volley.remaining++;
+      this.projectiles.push({
+        owner: p, damage, x: p.x + p.face * 25, y: mid, vx: p.face * speed, vy: 0,
+        life: superMove ? 2 : (weapon.reach - 25) / speed, radius: 7, age: 0, type: weapon.id, volley, ...opts,
+      });
+    };
+    p.cooldown = superMove ? 1.05 : Math.max(.27, weapon.cooldown - attackWindup(weapon) * .36) + (weapon.range ? .04 : .18);
     p.swing = superMove ? .34 : .22;
     this.emit(superMove ? 'super' : 'attack');
-    if (superMove) this.announce(weapon.super, p.color);
     switch (weapon.id) {
       case 'knife':
       case 'sword':
@@ -213,9 +252,10 @@ export class Game {
       case 'gauntlet': {
         const surface = this.platforms[p.groundId];
         const gap = Math.abs(target.x - p.x);
-        if (!superMove && weapon.lunge && surface && gap > weapon.range * .65 &&
-            gap <= weapon.range + weapon.lunge + 20 && Math.abs(target.y - p.y) < 48) {
-          const step = Math.min(weapon.lunge, gap - weapon.range * .65);
+        const lunge = weapon.lunge ?? 19;
+        if (!superMove && surface && gap > weapon.range * .65 &&
+            gap <= weapon.range + lunge + 6 && Math.abs(target.y - p.y) < 48 && (target.x - p.x) * p.face >= 0) {
+          const step = Math.min(lunge, gap - weapon.range * .65);
           const edge = p.face > 0 ? surface.x + surface.w - 12 : surface.x + 12;
           const travel = Math.max(0, Math.min(step, (edge - p.x) * p.face));
           p.x = this.boundX(p.x + p.face * travel);
@@ -227,10 +267,11 @@ export class Game {
         }
         const range = superMove ? weapon.meleeSuper?.range ?? {knife: 119, sword: 186, spear: 240, hammer: 177, gauntlet: 134}[weapon.id] : weapon.range;
         this.effect('slash', p.x, mid, p.color, {range, face: p.face});
-        if (Math.abs(target.x - p.x) <= range && Math.abs(mid - (target.y - (target.crouch ? 25 : 55))) < (superMove ? 94 : 51)) {
+        if ((target.x - p.x) * p.face >= 0 && Math.abs(target.x - p.x) <= range &&
+            Math.abs(mid - (target.y - (target.crouch ? 25 : 55))) < (superMove ? 94 : 51)) {
           this.hit(p, target, superMove ? weapon.meleeSuper?.damage ?? {knife: 30, sword: 35, spear: 34, hammer: 36, gauntlet: 28}[weapon.id] : weapon.damage, p.x,
             0, (weapon.id === 'hammer' || (weapon.id === 'gauntlet' && superMove)) ? 1.42 : 1);
-        }
+        } else this.whiff(p);
         if (superMove && weapon.id === 'spear') {
           const distance = Math.min(120, Math.max(0, Math.abs(target.x - p.x) - 36));
           p.x = this.boundX(p.x + distance * p.face);
@@ -282,20 +323,37 @@ export class Game {
     }
   }
 
+  whiff(p) {
+    p.recovery = Math.max(p.recovery, .22);
+  }
+
   hit(owner, target, damage, originX, chill, force = 1) {
     if (target.health <= 0) return;
-    if (target.dodge || target.bubble || target.buffs.star) {
+    if (target.parryWindow > 0 && !target.stun) {
+      target.parryWindow = 0;
+      target.comboGrace = Math.max(target.comboGrace, .16);
+      owner.windup = 0;
+      owner.pendingAttack = owner.pendingSuper = owner.charging = owner.guarding = false;
+      owner.dash = owner.dodge = owner.dodgeGrace = 0;
+      owner.stun = owner.parryStun = .60;
+      this.effect('parry', target.x, target.y - 50, '#ffeb9b');
+      this.announce('PARRY!', '#ffeb9b');
+      this.emit('parry');
+      return;
+    }
+    if (target.dodgeGrace || target.comboGrace || target.bubble || target.buffs.star) {
       this.effect('block', target.x, target.y - 44, '#83f4ed');
       this.emit('block');
       return;
     }
     damage *= owner.buffs.power ? 1.5 : 1;
-    if (target.guarding && target.defense.id === 'shield' && (originX - target.x) * target.face >= 0) {
+    const blocked = target.guarding && target.defense.id === 'shield' && (originX - target.x) * target.face >= 0;
+    if (blocked) {
       damage *= .22;
       this.effect('block', target.x, target.y - 49, '#83f4ed');
       this.emit('block');
     } else if (target.guarding && target.defense.id === 'thorn') {
-      if (!owner.dodge && !owner.bubble && !owner.buffs.star) {
+      if (!owner.dodgeGrace && !owner.bubble && !owner.buffs.star) {
         this.damage(owner, damage * .38, true);
       }
       damage *= .78;
@@ -305,8 +363,19 @@ export class Game {
     }
     if (chill) target.buffs.chill = chill;
     this.damage(target, damage, true);
-    this.push(target, Math.sign(target.x - originX) || owner.face, damage, force);
-    owner.meter = Math.min(100, owner.meter + damage * 1.65);
+    const direction = Math.sign(target.x - originX) || owner.face;
+    if (!blocked) {
+      target.comboTime = .56;
+      if (++target.combo >= 3) {
+        target.combo = 0;
+        target.comboGrace = .46;
+        force = Math.max(force, 1.8);
+        this.effect('parry', target.x, target.y - 45, '#91e9ff');
+        this.announce('COMBO BREAK!', '#91e9ff');
+      }
+    }
+    this.push(target, direction, damage, owner.weapon.range ? force : force * .65);
+    owner.meter = Math.min(100, owner.meter + damage * DAMAGE_SCALE * 1.65);
   }
 
   push(p, direction, damage, force = 1) {
@@ -322,15 +391,21 @@ export class Game {
   }
 
   damage(p, amount, buildMeter) {
-    p.health = Math.max(0, p.health - amount);
-    if (buildMeter) p.meter = Math.min(100, p.meter + 1.3 * amount);
+    p.health = Math.max(0, p.health - amount * DAMAGE_SCALE);
+    if (buildMeter) p.meter = Math.min(100, p.meter + 1.3 * amount * DAMAGE_SCALE);
     p.flash = .16;
-    p.stun = .14;
+    p.stun = Math.max(p.stun, .105);
     this.effect('hit', p.x, p.y - (p.crouch ? 28 : 58), p.color);
   }
 
   updateProjectiles(dt) {
     this.projectiles = this.projectiles.filter(shot => {
+      const finish = () => {
+        const {owner, volley} = shot;
+        if (volley && --volley.remaining === 0 && !volley.connected &&
+            owner.cast === volley.cast && !owner.pendingAttack) this.whiff(owner);
+        return false;
+      };
       if (shot.delay > 0) { shot.delay -= dt; return true; }
       shot.life -= dt;
       shot.age += dt;
@@ -342,7 +417,7 @@ export class Game {
         const dx = shot.owner.x - shot.x;
         const dy = shot.owner.y - 54 - shot.y;
         const distance = Math.hypot(dx, dy);
-        if (distance < 20) return false;
+        if (distance < 20) return finish();
         shot.vx = dx / distance * 660;
         shot.vy = dy / distance * 660;
       }
@@ -353,14 +428,15 @@ export class Game {
       if (Math.abs(shot.x - target.x) <= 15 + shot.radius &&
           shot.y >= target.y - (target.crouch ? 45 : 99) - shot.radius &&
           shot.y <= target.y + shot.radius && !shot.struck?.has(target)) {
+        if (shot.volley) shot.volley.connected = true;
         if (target.gloveArmor > 0 && shot.radius <= 14 && shot.damage < 11) {
           this.effect('block', target.x, target.y - 44, '#83f4ed');
           this.emit('block');
         } else this.hit(shot.owner, target, shot.damage, shot.x - shot.vx * dt * 2, shot.chill, shot.force);
-        if (!shot.turnsAt) return false;
+        if (!shot.turnsAt) return finish();
         shot.struck.add(target);
       }
-      return shot.life > 0 && shot.x > -50 && shot.x < WIDTH + 50 && shot.y > -50 && shot.y < HEIGHT + 50;
+      return shot.life > 0 && shot.x > -50 && shot.x < WIDTH + 50 && shot.y > -50 && shot.y < HEIGHT + 50 || finish();
     });
   }
 
@@ -409,7 +485,7 @@ export class Game {
       const hit = this.players.find(p => p.health > 0 && Math.abs(rock.x - p.x) < rock.radius + 13 &&
         rock.y >= p.y - (p.crouch ? 42 : 94) && oldY <= p.y);
       if (hit) {
-        if (!hit.bubble && !hit.buffs.star && !hit.dodge) {
+        if (!hit.bubble && !hit.buffs.star && !hit.dodgeGrace) {
           this.damage(hit, 46, true);
           this.push(hit, hit.x < rock.x ? -1 : 1, 38);
           this.announce('Meteor hit!', '#ffb083');
@@ -426,14 +502,14 @@ export class Game {
 
   pickup(p, type) {
     switch (type.id) {
-      case 'heal': p.health = Math.min(100, p.health + 29); break;
+      case 'heal': p.health = Math.min(100, p.health + 29 * DAMAGE_SCALE); break;
       case 'power': p.buffs.power = 9; break;
       case 'speed': p.buffs.speed = 9; break;
       case 'jump': p.buffs.jump = 11; break;
       case 'super': p.meter = 100; break;
       case 'star': p.buffs.star = 4; break;
       case 'trap':
-        if (!p.dodge && !p.bubble && !p.buffs.star) this.damage(p, 17, true);
+        if (!p.dodgeGrace && !p.bubble && !p.buffs.star) this.damage(p, 17, true);
         break;
     }
     this.effect('pickup', p.x, p.y - 50, type.color);
@@ -442,7 +518,7 @@ export class Game {
   }
 
   effect(type, x, y, color, extra = {}) {
-    const max = type === 'pickup' ? .55 : .29;
+    const max = type === 'pickup' || type === 'parry' ? .55 : .29;
     this.effects.push({type, x, y, color, life: max, max, ...extra});
   }
 

@@ -5,9 +5,9 @@ import { ARENAS, WIDTH, surfaceY } from './site/arenas.js';
 import { drive, policy } from './site/bot.js';
 
 const dt = 1 / 60;
-const limit = 30;
+const limit = 60;
 export const balanceArenas = ['rooftop', 'meteor'];
-function randomSource(seed) {
+export function randomSource(seed) {
   return () => {
     seed += 0x6d2b79f5;
     let x = Math.imul(seed ^ (seed >>> 15), seed | 1);

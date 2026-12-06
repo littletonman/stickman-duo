@@ -69,15 +69,25 @@ export function drawFighter(g, p, t) {
   line(g, glow, 8, [0, -38], [-2, -68 + bob]);
   oval(g, -2, -81 + bob, 14, 15, '#171a28', glow, 5);
   line(g, glow, 2.5, [3, -82 + bob], [9, -82 + bob]);
-  const handX = p.charging ? 8 : p.guarding ? 17 : 20 + swing * 22 + loose * 9;
-  const handY = p.charging ? -66 : p.guarding ? -53 : -50 - swing * 18 + loose * 15;
+  const handX = p.pendingAttack ? 10 : p.charging ? 8 : p.guarding ? 17 : 20 + swing * 22 + loose * 9;
+  const handY = p.pendingAttack ? -68 : p.charging ? -66 : p.guarding ? -53 : -50 - swing * 18 + loose * 15;
   line(g, glow, 6, [-1, -65 + bob], [9, -54], [handX, handY]);
   if (p.guarding || p.bubble) {
     glyph(g, p.defense.icon, 24, -53, p.defense.id === 'shield' ? 38 : 32, glow, 1.6);
   } else {
     const size = ['sword', 'spear', 'hammer'].includes(p.weapon.id) ? 48 : 33;
     glyph(g, p.weapon.icon, handX + size * .34, handY - size * .27, size, glow, 1.55);
+    if (p.pendingAttack) {
+      const gx = handX + size * .67, gy = handY - size * .44;
+      const flare = p.pendingSuper ? '#ffac62' : '#fff18f';
+      const length = 12 + Math.cos(t * 36) * 3;
+      oval(g, gx, gy, length + 4, length + 4, flare + '38', flare, 2);
+      line(g, '#fffbea', 3, [gx - length, gy], [gx + length, gy]);
+      line(g, '#fffbea', 3, [gx, gy - length], [gx, gy + length]);
+    }
   }
+  if (p.parryStun) for (let i = 0; i < 3; i++)
+    oval(g, Math.cos(t * 11 + i * 2.09) * 23, -108 + Math.sin(t * 11 + i * 2.09) * 5, 3, 3, '#ffeb9b');
   if (p.charging) {
     g.fillStyle = '#202438';
     g.fillRect(-21, -112, 44, 5);
@@ -373,6 +383,14 @@ export function createRenderer(canvas) {
         g.strokeStyle = color;
         g.lineWidth = 6 - 4 * t;
         g.stroke();
+      } else if (effect.type === 'parry') {
+        oval(g, x, y, 22 + t * 68, 22 + t * 68, null, color, 6 - 4 * t);
+        for (let i = 0; i < 8; i++) {
+          const a = i * Math.PI / 4;
+          const r = 21 + t * 64;
+          line(g, i % 2 ? '#fff9d4' : color, 4, [x + Math.cos(a) * r, y + Math.sin(a) * r],
+            [x + Math.cos(a) * (r + 17), y + Math.sin(a) * (r + 17)]);
+        }
       } else {
         oval(g, x, y, 10 + t * 35, 10 + t * 35, null, color, 2);
         for (let i = 0; i < 7; i++) {
