@@ -1,6 +1,6 @@
 import { CONTROLS, PICKUPS } from './data.js';
 import { ROOM_ALPHABET, SOUND_EVENTS, decodeLoadout, keyBit } from './online-protocol.js';
-import { chooseArena, platformsAt } from './arenas.js';
+import { chooseArena, platformsAt, surfaceY } from './arenas.js';
 
 const randomHex = () => [...crypto.getRandomValues(new Uint8Array(16))].map(n => n.toString(16).padStart(2, '0')).join('');
 export const randomCode = () => [...crypto.getRandomValues(new Uint8Array(4))].map(n => ROOM_ALPHABET[n % ROOM_ALPHABET.length]).join('');
@@ -101,22 +101,27 @@ export class OnlineRoom {
     const before = this.previous;
     if (!before || view.phase !== before.view.phase || view.round !== before.view.round) return view;
     const blend = Math.min(1, Math.max(0, (now - at) / Math.max(25, Math.min(90, at - before.at))));
+    const time = before.view.time + (view.time - before.view.time) * blend;
+    const platforms = platformsAt(view.arena, time);
     const players = view.players.map((p, i) => {
       const last = before.view.players[i];
       const x = last.x + (p.x - last.x) * blend;
       const localMotion = i === 1 && view.phase === 'play' && this.bothConnected && this.keys
         ? (Number(Boolean(this.keys & keyBit(CONTROLS[0].right))) - Number(Boolean(this.keys & keyBit(CONTROLS[0].left)))) * 11 : 0;
       const edge = view.arena.walls ? 42 : -180;
-      return {...p, x: Math.max(edge, Math.min(1120 - edge, x + localMotion)), y: last.y + (p.y - last.y) * blend,
+      const renderedX = Math.max(edge, Math.min(1120 - edge, x + localMotion));
+      const ground = view.arena.terrain && last.groundId === p.groundId && platforms[p.groundId];
+      const y = ground && renderedX >= ground.x && renderedX <= ground.x + ground.w
+        ? surfaceY(ground, renderedX) : last.y + (p.y - last.y) * blend;
+      return {...p, x: renderedX, y,
         lean: (last.lean ?? 0) + ((p.lean ?? 0) - (last.lean ?? 0)) * blend};
     });
-    const time = before.view.time + (view.time - before.view.time) * blend;
     const hazards = view.hazards.map(rock => {
       const last = before.view.hazards.find(h => h.x === rock.x);
       return last && last.warning <= 0 && rock.warning <= 0
         ? {...rock, y: last.y + (rock.y - last.y) * blend} : rock;
     });
-    return {...view, time, hazards, players, platforms: platformsAt(view.arena, time)};
+    return {...view, time, hazards, players, platforms};
   }
 
   leave() {

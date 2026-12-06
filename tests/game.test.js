@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { COLORS, CONTROLS, DEFENSE, OFFENSE, PICKUPS } from '../site/data.js';
-import { ARENAS, chooseArena } from '../site/arenas.js';
+import { ARENAS, chooseArena, surfaceY } from '../site/arenas.js';
 import { Game, GROUND } from '../site/game.js';
 
 const empty = () => ({held: new Set(), pressed: new Set(), released: new Set()});
@@ -170,11 +170,48 @@ test('each arena has safe spawns and Random can choose distinct arenas', () => {
     for (const p of game.players) {
       const surface = game.platforms[p.groundId];
       assert.ok(p.x >= surface.x && p.x <= surface.x + surface.w);
-      assert.equal(p.y, surface.y);
+      assert.equal(p.y, surfaceY(surface, p.x));
     }
   }
   assert.equal(chooseArena('random', () => 0).id, 'rooftop');
-  assert.equal(chooseArena('random', () => .99).id, 'meteor');
+  assert.equal(chooseArena('random', () => .49).id, 'meteor');
+  assert.equal(chooseArena('random', () => .99).id, 'orbit');
+});
+
+test('fighters walk up and down ramps and stairs without jumping', () => {
+  for (const arena of ['forest', 'snow']) {
+    const game = enterArena(arena);
+    const [p] = game.players;
+    const base = p.y;
+    advance(game, 1, [CONTROLS[0].right]);
+    assert.ok(p.y <= base - 50, arena);
+    assert.equal(p.y, surfaceY(game.platforms[p.groundId], p.x));
+    assert.equal(p.jumps, 0);
+    advance(game, 1, [CONTROLS[0].left]);
+    assert.equal(p.y, base);
+  }
+});
+
+test('ramp knockback carries fighters downhill along the surface', () => {
+  const game = enterArena('forest');
+  const [p] = game.players;
+  const ramp = game.platforms[1];
+  Object.assign(p, {x: 345, y: surfaceY(ramp, 345), groundId: ramp.id, knock: -250});
+  const start = p.y;
+  advance(game, .16);
+  assert.ok(p.x < 325 && p.y > start);
+  assert.equal(p.y, surfaceY(ramp, p.x));
+});
+
+test('beach bounce pads launch on contact and give the fighter an air jump', () => {
+  const game = enterArena('beach');
+  const [p] = game.players;
+  advance(game, .27, [CONTROLS[0].right]);
+  assert.equal(p.groundId, -1);
+  assert.equal(p.jumps, 1);
+  assert.ok(p.vy <= -650);
+  press(game, CONTROLS[0].jump);
+  assert.equal(p.jumps, 2);
 });
 
 test('normal double jump resets on a platform; double-tapping dashes both ways', () => {

@@ -8,7 +8,7 @@ Two kids sharing a laptop should be able to start a colorful, silly fighting gam
 
 - Two players share one browser and keyboard. Both can move, jump, crouch or dodge, attack, defend and activate a super.
 - Before a match, each player picks a color, one of 21 offense weapons and one of three defensive items using illustrated cards and color swatches. All offense options include a different meter-powered super.
-- Four arena choices plus Random: Rooftop, Sky Bridges, Liftworks, and Meteor Ridge. One-way platforms, moving lifts, fall knockouts, and warned meteors reward movement.
+- Eight arena choices plus Random: Rooftop, Sky Bridges, Liftworks, Meteor Ridge, Glowwood (slopes), Snowcap Steps (walkable stairs), Sunset Splash (bounce pads), and Orbit Station (tilting bridge). The new maps use distinct local artwork and subtle drifting background details.
 - Falling crates grant health, stronger hits, faster movement, an extra midair jump, instant super, brief invincibility, or a prank hit.
 - Two round wins take the match. A double knockout replays that round. Players can pause, rematch or go back to loadouts.
 - English interface, synthesized sound with mute, and an offline-ready indicator. No network required after the first successful load.
@@ -28,9 +28,9 @@ Two kids sharing a laptop should be able to start a colorful, silly fighting gam
 
 ## Status
 
-- Implemented: illustrated loadouts, four arenas, dash and double jump, impact poses, weapons and supers, defenses, pickups, match loop, mute, pause and rematch.
+- Implemented: illustrated loadouts, eight arenas, dash and double jump, impact poses, weapons and supers, defenses, pickups, match loop, mute, pause and rematch.
 - Implemented: installable/offline shell, local run script and static distribution.
-- Implemented: online rooms, shared loadouts, host arena selection, synchronized hazards and poses, reconnection, online rematches and two-seat limit.
+- Implemented: online rooms, shared loadouts, host arena selection, synchronized hazards and poses, reconnection, online rematches and two-seat limit. Guests reconstruct moving and tilting platforms from the host's round clock.
 - Hosted: [stickman.tianyuzhu.com](https://stickman.tianyuzhu.com/).
 - Pending: playtesting with children on multiple physical laptop keyboards.
 
@@ -71,3 +71,5 @@ Reach excludes the target hitbox and lists grounded lunge distance separately. R
 The targeted pass gave Spring Glove a grounded lunge with brief protection against small, low-damage projectiles, Knife a shorter unprotected step, Foam Darts a narrower and slower projectile, and Wind Fan less knockback. No base damage changed.
 
 Release gates are 40–60% overall and 15–85% for each pairing, with up to two pairwise exceptions. Both maps landed at **20/21** overall and **209/210** pairwise. The two pairwise exceptions were Spring Glove vs Bubble Blower (14.6% on Rooftop) and Knife vs Wind Fan (13.5% on Meteor Ridge). Spring Glove's overall scores of 39.4% and 34.2% remain below the floor, so this branch was not deployed.
+
+Glowwood ramp sanity check (`npm run balance -- 16 forest`, 6,720 rounds, not a release gate): **20/21** overall and **209/210** pairwise. Spring Glove was again the only overall outlier (35.9%) and went 0–32 against Pop Pistol in this bot run.

@@ -1,6 +1,6 @@
 import { ICONS } from './data.js';
 import { WIDTH, HEIGHT, GROUND } from './game.js';
-import { chooseArena } from './arenas.js';
+import { chooseArena, surfaceY } from './arenas.js';
 
 const paths = Object.fromEntries(Object.entries(ICONS).map(([key, value]) => [key, new Path2D(value)]));
 const shotColors = {stars: '#ffd270', dart: '#b4ff87', cannon: '#ff9b79', bubbles: '#a0fff0', disc: '#c7a3ff', fist: '#ff8eaa'};
@@ -173,32 +173,118 @@ function backdrop(arena) {
       g.fill();
     }
   }
+  if (arena.terrain) themedBackdrop(g, arena);
   return canvas;
+}
+
+function themedBackdrop(g, arena) {
+  const shape = (color, points) => {
+    g.beginPath();
+    for (const [i, [x, y]] of points.entries()) i ? g.lineTo(x, y) : g.moveTo(x, y);
+    g.closePath();
+    g.fillStyle = color;
+    g.fill();
+  };
+  if (arena.scene === 'forest') {
+    for (let layer = 0; layer < 3; layer++) for (let i = -1; i < 14; i++) {
+      const x = 103 * i + layer * 26, top = 139 + layer * 62 + (i * 173 + 230) % 128;
+      const color = ['#2f625f', '#24504f', '#173b41'][layer];
+      g.fillStyle = color;
+      g.fillRect(x - 8, top + 85, 16, HEIGHT);
+      for (let j = 0; j < 3; j++) shape(color, [[x, top + j * 38], [x - 53 - j * 11, top + 91 + j * 46],
+        [x + 53 + j * 11, top + 91 + j * 46]]);
+    }
+  } else if (arena.scene === 'snow') {
+    for (let i = -1; i < 7; i++) {
+      const x = i * 214, y = 112 + (i + 2) * 79 % 129;
+      shape('#495b81', [[x - 196, HEIGHT], [x, y], [x + 230, HEIGHT]]);
+      shape('#adc4df', [[x - 68, y + 156], [x, y], [x + 84, y + 163],
+        [x + 32, y + 123], [x + 12, y + 170], [x - 17, y + 117]]);
+    }
+    shape('#334569', [[0, 405], [195, 350], [390, 451], [672, 355], [830, 406], [1120, 345], [1120, HEIGHT], [0, HEIGHT]]);
+  } else if (arena.scene === 'beach') {
+    for (let i = 0; i < 7; i++) {
+      g.fillStyle = i % 2 ? '#564277' : '#614b85';
+      g.fillRect(0, 351 + i * 32, WIDTH, 32);
+    }
+    for (const x of [44, 1068]) {
+      shape('#33314f', [[x - 26, HEIGHT], [x + 14, 257], [x + 29, 251], [x + 5, HEIGHT]]);
+      for (let i = 0; i < 6; i++) {
+        const endX = x + 22 + (i - 2.5) * 54, endY = 221 + Math.abs(i - 2.2) ** 2 * 16;
+        shape('#33314f', [[x + 20, 267], [(x + endX) / 2, endY - 43], [endX, endY], [x + 17, 281]]);
+      }
+    }
+  } else if (arena.scene === 'orbit') {
+    oval(g, 840, 159, 139, 139, '#6c5c91');
+    g.save();
+    g.translate(840, 158);
+    g.rotate(-.25);
+    oval(g, 0, 16, 214, 43, '#987db52b', '#b8a2d58a', 5);
+    g.restore();
+    for (const x of [130, 975]) {
+      line(g, '#46517a', 12, [x, 311], [x, HEIGHT]);
+      g.fillStyle = '#3c456d';
+      g.fillRect(x - 76, 340, 152, 63);
+      for (let i = -3; i <= 3; i++) {
+        g.fillStyle = '#a8b1ee61';
+        g.fillRect(x + i * 20 - 5, 351, 10, 29);
+      }
+    }
+  }
+}
+
+function ambient(g, arena, time, center) {
+  if (!arena.terrain) return;
+  const drift = (WIDTH / 2 - center) * .17;
+  for (let i = 0; i < 22; i++) {
+    const x = ((i * 187 + drift + time * (arena.scene === 'snow' ? 22 : 7)) % WIDTH + WIDTH) % WIDTH;
+    const y = 40 + (i * 79 + time * (arena.scene === 'snow' ? 23 : 8)) % 444;
+    if (arena.scene === 'beach') {
+      line(g, '#ffd5bc30', 2, [x, 359 + y * .34], [x + 18 + i % 5 * 10, 359 + y * .34]);
+    } else {
+      g.globalAlpha = .26 + Math.sin(time * 1.8 + i) * .19;
+      oval(g, x, y, 1 + i % 3, 1 + i % 3, arena.ledge);
+    }
+  }
+  g.globalAlpha = 1;
 }
 
 function drawSurface(g, p, arena) {
   const {x, y, w} = p;
   const moving = p.dx || p.dy;
+  const end = surfaceY(p, x + w);
   const h = p.tall ? HEIGHT - y + 1 : 16;
   if (moving) {
     line(g, arena.ledge + '40', 2, [x + w / 2, y - 36], [x + w / 2, y + 40]);
     glyph(g, 'lifts', x + w / 2, y + 27, 20, arena.ledge + 'a5');
   }
   g.fillStyle = p.tall ? '#191e2c' : '#23283b';
-  g.fillRect(x, y, w, h);
-  g.fillStyle = arena.ledge;
-  g.fillRect(x, y, w, 3);
+  g.beginPath();
+  g.moveTo(x, y);
+  g.lineTo(x + w, end);
+  g.lineTo(x + w, p.tall ? HEIGHT + 1 : end + h);
+  g.lineTo(x, y + h);
+  g.closePath();
+  g.fill();
+  line(g, p.bounce ? '#ff8bc9' : arena.ledge, 3, [x, y + 1], [x + w, end + 1]);
+  if (p.bounce) for (let dx = 16; dx < w; dx += 24)
+    line(g, '#ff8bc9', 2, [x + dx - 5, y - 5], [x + dx, y - 11], [x + dx + 5, y - 5]);
+  if (p.tilt) {
+    g.fillStyle = '#34385d';
+    g.fillRect(x + w / 2 - 8, p.y + p.rise / 2 + 14, 16, 36);
+    oval(g, x + w / 2, p.y + p.rise / 2 + 10, 7, 7, arena.ledge);
+  }
   g.fillStyle = arena.ledge + '55';
-  for (let dx = 8; dx < w - 8; dx += 19) g.fillRect(x + dx, y + 7, Math.min(11, w - dx - 4), 2);
+  for (let dx = 8; dx < w - 8; dx += 19) g.fillRect(x + dx, surfaceY(p, x + dx) + 7, Math.min(11, w - dx - 4), 2);
   if (p.tall) {
-    for (let dx = 18; dx < w - 4; dx += 44) line(g, arena.ledge + '19', 1, [x + dx, y + 13], [x + dx + 9, HEIGHT]);
+    for (let dx = 18; dx < w - 4; dx += 44) line(g, arena.ledge + '19', 1, [x + dx, surfaceY(p, x + dx) + 13], [x + dx + 9, HEIGHT]);
     line(g, arena.ledge + '55', 2, [x + 1, y + 3], [x + 1, y + 22]);
-    line(g, arena.ledge + '55', 2, [x + w - 1, y + 3], [x + w - 1, y + 22]);
+    line(g, arena.ledge + '55', 2, [x + w - 1, end + 3], [x + w - 1, end + 22]);
   }
 }
 
 function drawHazard(g, rock, platforms, time) {
-  const target = platforms.filter(p => rock.x >= p.x && rock.x <= p.x + p.w).sort((a, b) => a.y - b.y)[0]?.y ?? GROUND;
+  const target = Math.min(GROUND, ...platforms.filter(p => rock.x >= p.x && rock.x <= p.x + p.w).map(p => surfaceY(p, rock.x)));
   if (rock.warning > 0) {
     const pulse = .62 + Math.sin(time * 17) * .24;
     g.save();
@@ -226,13 +312,15 @@ export function createRenderer(canvas) {
     const arena = game.arena ?? chooseArena();
     if (!backgrounds.has(arena.id)) backgrounds.set(arena.id, backdrop(arena));
     g.drawImage(backgrounds.get(arena.id), 0, 0);
+    ambient(g, arena, game.time, (game.players[0].x + game.players[1].x) / 2);
     g.lineCap = 'round';
     g.lineJoin = 'round';
     for (const platform of game.platforms) drawSurface(g, platform, arena);
     for (const hazard of game.hazards) drawHazard(g, hazard, game.platforms, game.time);
     for (const p of game.players) {
-      const ground = game.platforms.filter(s => s.y >= p.y - 1 && p.x >= s.x && p.x <= s.x + s.w).sort((a, b) => a.y - b.y)[0];
-      if (ground) oval(g, p.x, ground.y + 3, 23, 4, p.color + (p.y < ground.y - 10 ? '30' : '78'));
+      const ground = Math.min(Infinity, ...game.platforms.filter(s => p.x >= s.x && p.x <= s.x + s.w)
+        .map(s => surfaceY(s, p.x)).filter(y => y >= p.y - 1));
+      if (Number.isFinite(ground)) oval(g, p.x, ground + 3, 23, 4, p.color + (p.y < ground - 10 ? '30' : '78'));
       drawFighter(g, p, game.time);
     }
     for (const shot of game.projectiles) {

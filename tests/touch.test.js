@@ -19,7 +19,8 @@ test('the wide-screen touch fallback starts below every playable surface', async
   const css = await readFile(new URL('../site/style.css', import.meta.url), 'utf8');
   const clearance = Number(css.match(/--touch-floor-clearance:\s*([.\d]+)/)?.[1]);
   for (const arena of ARENAS) {
-    for (const {y, dy = 0} of arena.platforms) assert.ok(clearance * HEIGHT > y + Math.abs(dy), arena.id);
+    for (const {y, dy = 0, rise = 0, tilt = 0} of arena.platforms)
+      assert.ok(clearance * HEIGHT > y + Math.max(0, rise) + Math.abs(dy) + Math.abs(tilt) / 2, arena.id);
   }
 });
 

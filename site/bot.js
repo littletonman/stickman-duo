@@ -1,4 +1,5 @@
 import { CONTROLS } from './data.js';
+import { surfaceY, walkSurface } from './arenas.js';
 
 export const BOT_DIFFICULTIES = {
   easy: {reaction: .32, aim: 28, defense: .28, dash: .32, super: .35, ledges: .55, crates: .15},
@@ -51,7 +52,8 @@ export function drive(game, p, ai, input) {
     const range = p.weapon.range ? p.weapon.range + (game.platforms[p.groundId] ? p.weapon.lunge ?? 0 : 0) : p.weapon.reach;
     const desired = range * (p.weapon.range ? .62 + ai.patience * .28 : .28 + ai.patience * .59);
     const ground = game.platforms[p.groundId];
-    const safe = x => game.arena.walls || game.platforms.some(s => x > s.x + 16 && x < s.x + s.w - 16);
+    const safe = x => game.arena.walls || game.platforms.some(s => x > s.x + 16 && x < s.x + s.w - 16 &&
+      (!game.arena.terrain || surfaceY(s, x) > p.y - 120));
     const incoming = projectileThreat(game, p, target, .12 + ai.guard * .19);
     const imminentMelee = distance < (target.weapon.range ?? 0) + (target.weapon.lunge ?? 0) + 16 &&
       Boolean(target.weapon.range) && target.cooldown < .07 && level < 48;
@@ -67,11 +69,13 @@ export function drive(game, p, ai, input) {
     const canJump = !previous.has(keys.jump) && (ground || p.jumps < 2);
     const cornered = !p.weapon.range && !game.arena.walls && distance < Math.min(desired, 195) &&
       !safe(p.x - ahead * 85) && safe(p.x + ahead * 160);
-    const gap = ground && (goal < ground.x + 12 || goal > ground.x + ground.w - 12) && !safe(goal);
+    const gap = ground && (goal < ground.x + 12 || goal > ground.x + ground.w - 12) &&
+      (game.arena.terrain && !game.arena.walls ? !walkSurface(game.platforms, ground, goal) : !safe(goal));
+    const launch = game.arena.terrain && !ground && p.vy < -610 && distance > desired;
     const needsHeight = target.y + 70 < p.y && distance < 290;
     if (canJump && (gap && (!settings || ai.random() < settings.ledges) || needsHeight || (shouldApproach && distance > 110 && ai.random() < ai.vertical * .10))) held.add(keys.jump);
     if (shouldApproach && distance > desired + 54 && !p.dashCooldown && !previous.has(keys.dash) &&
-        (safe(p.x + ahead * 132) || held.has(keys.jump)) && ai.random() < (.26 + ai.approach * .61) * (settings?.dash ?? 1)) held.add(keys.dash);
+        (launch || safe(p.x + ahead * 132) || held.has(keys.jump)) && ai.random() < (.26 + ai.approach * .61) * (settings?.dash ?? 1)) held.add(keys.dash);
     if (cornered && (canJump || p.vy < -150) && !p.dashCooldown && !previous.has(keys.dash)) {
       held.delete(retreat);
       held.add(walking);

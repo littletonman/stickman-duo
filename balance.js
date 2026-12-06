@@ -1,7 +1,7 @@
 import { pathToFileURL } from 'node:url';
 import { DEFENSE, OFFENSE, COLORS } from './site/data.js';
 import { Game } from './site/game.js';
-import { ARENAS, WIDTH } from './site/arenas.js';
+import { ARENAS, WIDTH, surfaceY } from './site/arenas.js';
 import { drive, policy } from './site/bot.js';
 
 const dt = 1 / 60;
@@ -25,6 +25,13 @@ function round(weapons, seed, side, arena) {
   const gap = 72 + (arena === 'rooftop' ? 535 : 475) * scenario();
   game.players[0].x = WIDTH / 2 - gap / 2;
   game.players[1].x = WIDTH / 2 + gap / 2;
+  if (game.arena.terrain) for (const player of game.players) {
+    const surface = game.platforms.find(p => p.walk && player.x >= p.x && player.x <= p.x + p.w);
+    if (surface) {
+      player.y = surfaceY(surface, player.x);
+      player.groundId = surface.id;
+    } else [player.x, player.y] = game.arena.spawn[player.i];
+  }
   game.phase = 'play';
   game.dropIn = Infinity;
   const ai = [0, 1].map(i => policy(randomSource(seed + 31 + ((i + side) % 2) * 1637)));
@@ -68,7 +75,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const percent = rate => (rate * 100).toFixed(1) + '%';
   for (const arena of arenas) {
     const map = ARENAS.find(a => a.id === arena);
-    if (!map || !balanceArenas.includes(arena)) throw new Error(`Unsupported arena: ${arena}`);
+    if (!map) throw new Error(`Unsupported arena: ${arena}`);
     const {rounds, rates, pairs} = balance(seeds, arena);
     console.log(`${rounds} mirrored ${map.name} rounds — varied starting gaps and matching defenses, crates off`);
     for (const [id, rate] of Object.entries(rates)) console.log(`${id.padEnd(12)} ${percent(rate)}`);
@@ -78,6 +85,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     for (const {a, b, rate} of missed.sort((x, y) => Math.abs(y.rate - .5) - Math.abs(x.rate - .5)).slice(0, 12)) {
       console.log(`${a} vs ${b}: ${percent(rate)}`);
     }
-    if (missed.length || overall !== OFFENSE.length) process.exitCode = 1;
+    if (balanceArenas.includes(arena) && (missed.length || overall !== OFFENSE.length)) process.exitCode = 1;
   }
 }

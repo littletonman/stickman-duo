@@ -17,6 +17,8 @@ Pick from 21 illustrated weapons and three defenses. Scroll inside Offense to se
 
 Jump again in the air, or double-tap left or right to dash in that direction. Tap dodge to duck out of the way; keep holding to crouch. Heavy hits can launch you, and falling off a cliff loses the round. The Rooftop has no cliffs; Sky Bridges has gaps, Liftworks has moving platforms, and Meteor Ridge marks a danger zone before each meteor falls. Grab falling crates for boosts, but watch out for the red prank crate. For the Bow, hold attack to charge and release to fire. Dealing and taking damage fills the super meter. Press Esc or P to pause local play.
 
+Four more arenas add different terrain: walk the forest ramps in **Glowwood**, climb **Snowcap Steps** without jumping, launch across **Sunset Splash** with bounce pads, or time your crossing on **Orbit Station**’s tilting bridge. All eight maps also work in VS Computer and online. Scroll the arena cards sideways on narrower screens.
+
 ## Play against the computer
 
 Choose **VS Computer** from the loadout screen or the iPad's Online Duel screen. Pick **Easy**, **Normal**, **Hard**, or **Expert**. The computer gets a random loadout, and your last difficulty is remembered on that browser. Use the Player 1 keyboard controls or the iPad touch controls. Once the game shows Offline Ready, you can start a computer match without internet.

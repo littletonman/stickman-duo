@@ -1,4 +1,4 @@
-const CACHE = 'stickman-duo-v14';
+const CACHE = 'stickman-duo-v15';
 const SHELL = new URL('./', self.location).href;
 const ASSETS = new Set([
   './', './style.css', './main.js', './data.js', './game.js', './render.js',

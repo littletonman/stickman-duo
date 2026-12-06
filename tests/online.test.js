@@ -145,3 +145,15 @@ test('guest keyboard events map to fighter two and snapshots restore shared enti
   assert.equal(view.hazards[0].x, 540);
   assert.equal(view.players[1].lean, .4);
 });
+
+test('the guest reconstructs a changing tilt from the host clock', () => {
+  const loadouts = [0, 1].map(i => decodeLoadout(defaultLoadout(i)));
+  const game = new Game(loadouts, {arena: 'orbit'});
+  const bridge = () => unpackSnapshot(JSON.parse(JSON.stringify(packSnapshot(game))), loadouts).platforms[2];
+  const start = bridge();
+  for (let frame = 0; frame < 170; frame++)
+    game.step(1 / 60, {held: new Set(), pressed: new Set(), released: new Set()});
+  assert.notEqual(bridge().rise, start.rise);
+  assert.deepEqual(bridge(), game.platforms[2]);
+  assert.equal(bridge().y + bridge().rise / 2, 393);
+});

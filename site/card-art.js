@@ -1,4 +1,4 @@
-import { ARENAS, HEIGHT, WIDTH, platformsAt } from './arenas.js';
+import { ARENAS, HEIGHT, WIDTH, platformsAt, surfaceY } from './arenas.js';
 
 const path = (d, fill) => `<path d="${d}" fill="${fill}"/>`;
 const orb = (cx, cy, r, fill) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}"/>`;
@@ -48,9 +48,27 @@ function terrain(arena) {
   let skyline;
   if (arena.scene === 'city') skyline = path('M0 435v-71h97v48h62V299h78v93h55v-47h82v66h51v-99h100v77h63v-55h92v92h68v-88h96v42h51V287h92v117h63v-64h70v220H0Z', arena.id === 'lifts' ? '#3c2c54' : '#373852');
   else if (arena.scene === 'ridge') skyline = path('M0 409l138-78 90 32 127-111 195 155 129-90 99 32 134-91 208 116v186H0Z', '#603944');
+  else if (arena.scene === 'forest') skyline = Array.from({length: 11}, (_, i) => {
+    const x = 108 * i, y = 130 + i * 73 % 130;
+    return path(`M${x} ${y}l119 280h-101v150h-34V${y + 280}h-103Z`, i % 2 ? '#255353' : '#316363');
+  }).join('');
+  else if (arena.scene === 'snow') skyline = path('M0 475 163 129 342 429 541 92 744 388 922 136 1120 480v80H0Z', '#465a80')
+    + path('m103 269 60-140 81 139-51-28-27 26-21-38Zm363-33 75-144 81 150-47-29-32 32-24-26Zm390 34 66-134 83 138-58-30-30 30-24-29Z', '#c5d8ec');
+  else if (arena.scene === 'beach') skyline = path('M0 345h1120v215H0Z', '#604b80')
+    + path('M0 452q110-45 235 0t250 0 260 0 375 0v14q-170-55-375 0t-260 0-250 0-235 0Z', '#bc82a0')
+    + path('M66 530 109 241 15 220l65-13 33 22 17-76 25 70 84-27-78 52-32 13-19 271Z', '#38344f');
+  else if (arena.scene === 'orbit') skyline = orb(828, 144, 119, '#6c5c91')
+    + '<ellipse cx="828" cy="144" rx="179" ry="39" transform="rotate(-18 828 144)" fill="none" stroke="#b8a2d5" stroke-width="8"/>'
+    + path('M63 363h207v46H63Zm798-19h185v46H861Z', '#59628a');
   else skyline = `<g fill="#b9eff1" opacity=".55"><ellipse cx="105" cy="205" rx="120" ry="27"/><ellipse cx="931" cy="257" rx="142" ry="31"/><ellipse cx="415" cy="454" rx="151" ry="24"/></g>`;
-  const platforms = platformsAt(arena, 0).map(({x, y, w, tall, dx, dy}) =>
-    `<rect x="${x}" y="${y}" width="${w}" height="${tall ? HEIGHT - y : 25}" fill="#212c43"/><rect x="${x}" y="${y}" width="${w}" height="9" fill="${arena.ledge}"/>${dx || dy ? `<path d="M${x + w / 2 - 17} ${y + 46}l17 20 17-20Z" fill="${arena.ledge}"/>` : ''}`).join('');
+  const platforms = platformsAt(arena, 0).map(p => {
+    const {x, y, w, tall, dx, dy, tilt, bounce} = p;
+    const end = surfaceY(p, x + w);
+    if (end !== y) return path(`M${x} ${y}L${x + w} ${end}V${tall ? HEIGHT : end + 25}L${x} ${tall ? HEIGHT : y + 25}Z`, '#212c43')
+      + `<path d="M${x} ${y}L${x + w} ${end}" stroke="${arena.ledge}" stroke-width="9"/>`
+      + (tilt ? orb(x + w / 2, y + (end - y) / 2 + 28, 12, arena.ledge) : '');
+    return `<rect x="${x}" y="${y}" width="${w}" height="${tall ? HEIGHT - y : 25}" fill="#212c43"/><rect x="${x}" y="${y}" width="${w}" height="9" fill="${bounce ? '#ff8bc9' : arena.ledge}"/>${dx || dy ? `<path d="M${x + w / 2 - 17} ${y + 46}l17 20 17-20Z" fill="${arena.ledge}"/>` : ''}`;
+  }).join('');
   const hazard = arena.hazards ? path('M950 130 813 277l39 31 132-158-73 43Z', '#ffad6a') + orb(820, 294, 32, '#ffcd83') : '';
   return sky + sun + skyline + platforms + hazard;
 }
@@ -60,7 +78,7 @@ export function arenaArt(id) {
   const arena = ARENAS.find(map => map.id === id);
   if (arena) return svg(viewBox, terrain(arena));
   return svg(viewBox, ARENAS.map((map, i) =>
-    `<g transform="translate(${(i % 2) * WIDTH / 2},${Math.floor(i / 2) * HEIGHT / 2}) scale(.5)">${terrain(map)}</g>`).join('')
+    `<g transform="translate(${(i % 4) * WIDTH / 4},${Math.floor(i / 4) * HEIGHT / 2}) scale(.25 .5)">${terrain(map)}</g>`).join('')
     + `<rect x="466" y="186" width="188" height="188" rx="40" fill="#283550" stroke="#ffedb6" stroke-width="10" transform="rotate(-11 560 280)"/>`
     + orb(525, 237, 14, cream) + orb(560, 280, 14, cream) + orb(595, 323, 14, cream));
 }

@@ -1,5 +1,5 @@
 import { CONTROLS, PICKUPS } from './data.js';
-import { WIDTH, HEIGHT, chooseArena, platformsAt } from './arenas.js';
+import { WIDTH, HEIGHT, chooseArena, platformsAt, surfaceY, walkSurface } from './arenas.js';
 
 export { WIDTH, HEIGHT, GROUND } from './arenas.js';
 const GRAVITY = 1430;
@@ -27,7 +27,7 @@ export class Game {
     this.platforms = platformsAt(this.arena, 0);
     this.players = this.loadouts.map((loadout, i) => {
       const spawn = this.arena.spawn[i];
-      const surface = this.platforms.find(p => p.y === spawn[1] && spawn[0] >= p.x && spawn[0] <= p.x + p.w);
+      const surface = this.platforms.find(p => spawn[0] >= p.x && spawn[0] <= p.x + p.w && surfaceY(p, spawn[0]) === spawn[1]);
       return fighter(loadout, i, spawn, surface?.id ?? -1, this.players?.[i].wins);
     });
     Object.assign(this, {projectiles: [], crates: [], effects: [], hazards: [], time: 0, dropIn: 6.5, hazardIn: 3.3,
@@ -59,6 +59,7 @@ export class Game {
       const shift = (32 - Math.abs(a.x - b.x)) / 2;
       a.x = this.boundX(a.x - shift * side);
       b.x = this.boundX(b.x + shift * side);
+      for (const p of [a, b]) if (this.arena.terrain && p.groundId >= 0) this.followTerrain(p);
     }
     for (const p of this.players) p.face = this.players[1 - p.i].x >= p.x ? 1 : -1;
     for (const p of this.players) this.act(p, dt, held, pressed, released);
@@ -82,6 +83,12 @@ export class Game {
     return this.arena.walls ? clamp(x, MIN_X, MAX_X) : clamp(x, -180, WIDTH + 180);
   }
 
+  followTerrain(p) {
+    const landing = walkSurface(this.platforms, this.platforms[p.groundId], p.x);
+    p.groundId = landing?.id ?? -1;
+    if (landing) p.y = surfaceY(landing, p.x);
+  }
+
   move(p, dt, held, pressed, previous) {
     if (p.health <= 0) return;
     for (const key of ['bubble', 'bubbleCooldown', 'dash', 'dashCooldown', 'dodge', 'dodgeCooldown', 'cooldown', 'swing', 'flash', 'stun', 'gloveArmor']) {
@@ -92,11 +99,11 @@ export class Game {
     const direction = Number(held.has(k.right)) - Number(held.has(k.left));
     const tap = Number(pressed.has(k.right)) - Number(pressed.has(k.left));
     const oldGround = previous[p.groundId];
-    const ground = oldGround && Math.abs(p.y - oldGround.y) < 1 && p.x >= oldGround.x - 7 && p.x <= oldGround.x + oldGround.w + 7;
+    const ground = oldGround && Math.abs(p.y - surfaceY(oldGround, p.x)) < 1 && p.x >= oldGround.x - 7 && p.x <= oldGround.x + oldGround.w + 7;
     const surface = ground && this.platforms[p.groundId];
     if (surface) {
       p.x += surface.x - oldGround.x;
-      p.y = surface.y;
+      p.y = surfaceY(surface, p.x);
     }
     const dash = pressed.has(k.dash) || (tap && tap === p.tapDir && this.time - p.tapTime <= .25);
     if (dash && !p.dashCooldown) {
@@ -129,17 +136,28 @@ export class Game {
     const speed = 290 * (p.buffs.speed ? 1.38 : 1) * (p.buffs.chill ? .54 : 1);
     const drive = p.dodge ? p.dodgeDir * 510 : p.dash ? p.dashDir * 710 : direction * speed * (p.crouch ? .43 : p.guarding ? .52 : p.stun ? .3 : 1);
     p.knock *= Math.exp(-dt * (ground ? 8 : 3.8));
-    p.vx = drive + p.knock;
+    const slope = (surface?.rise ?? 0) / (surface?.w ?? 1);
+    p.vx = drive + p.knock + (p.vy >= 0 ? slope * (p.knock || p.dodge ? 99 : 18) : 0);
+    const oldX = p.x;
     p.x = this.boundX(p.x + p.vx * dt);
     p.vy += GRAVITY * dt;
     const nextY = p.y + p.vy * dt;
-    const landing = p.vy >= 0 && this.platforms.filter((s, i) =>
-      p.x >= s.x - 7 && p.x <= s.x + s.w + 7 &&
-      p.y <= (s === surface ? s.y : previous[i].y) + .12 && nextY >= s.y
-    ).sort((a, b) => a.y - b.y)[0];
+    const walking = this.arena.terrain && surface && p.vy >= 0 && walkSurface(this.platforms, surface, p.x);
+    const edge = this.arena.terrain ? 0 : 7;
+    const landing = walking || (p.vy >= 0 && this.platforms.filter((s, i) =>
+      p.x >= s.x - edge && p.x <= s.x + s.w + edge &&
+      p.y <= surfaceY(s === surface ? s : previous[i], oldX) + .12 && nextY >= surfaceY(s, p.x)
+    ).sort((a, b) => surfaceY(a, p.x) - surfaceY(b, p.x))[0]);
     p.groundId = landing ? landing.id : -1;
-    p.y = landing ? landing.y : nextY;
+    p.y = landing ? surfaceY(landing, p.x) : nextY;
     if (landing) { p.jumps = 0; p.vy = 0; }
+    if (landing?.bounce) {
+      p.groundId = -1;
+      p.vy = -790;
+      p.jumps = 1;
+      this.effect('block', p.x, p.y, this.arena.ledge);
+      this.emit('jump');
+    }
     const targetLean = clamp(p.vx / 1050, -.55, .55);
     p.spin += (targetLean - p.lean) * 34 * dt;
     p.spin *= Math.exp(-5.8 * dt);
@@ -176,7 +194,7 @@ export class Game {
   attack(p, superMove = false) {
     const weapon = p.weapon;
     const target = this.players[1 - p.i];
-    const mid = p.y - (p.crouch ? 30 : 56);
+    let mid = p.y - (p.crouch ? 30 : 56);
     const shot = (damage, speed, opts = {}) => this.projectiles.push({
       owner: p, damage, x: p.x + p.face * 25, y: mid, vx: p.face * speed, vy: 0,
       life: superMove ? 2 : (weapon.reach - 25) / speed, radius: 7, age: 0, type: weapon.id, ...opts,
@@ -201,6 +219,10 @@ export class Game {
           const edge = p.face > 0 ? surface.x + surface.w - 12 : surface.x + 12;
           const travel = Math.max(0, Math.min(step, (edge - p.x) * p.face));
           p.x = this.boundX(p.x + p.face * travel);
+          if (this.arena.terrain) {
+            this.followTerrain(p);
+            mid = p.y - (p.crouch ? 30 : 56);
+          }
           if (weapon.id === 'gauntlet' && travel > 10) p.gloveArmor = .14;
         }
         const range = superMove ? weapon.meleeSuper?.range ?? {knife: 119, sword: 186, spear: 240, hammer: 177, gauntlet: 134}[weapon.id] : weapon.range;
@@ -212,6 +234,7 @@ export class Game {
         if (superMove && weapon.id === 'spear') {
           const distance = Math.min(120, Math.max(0, Math.abs(target.x - p.x) - 36));
           p.x = this.boundX(p.x + distance * p.face);
+          if (this.arena.terrain && p.groundId >= 0) this.followTerrain(p);
         }
         break;
       }
@@ -351,11 +374,12 @@ export class Game {
       const surface = this.platforms[crate.platform];
       if (surface) {
         crate.x += surface.x - previous[crate.platform].x;
-        crate.y = surface.y - 20;
+        crate.y = surfaceY(surface, crate.x) - 20;
       } else crate.vy += (crate.y < 55 ? 0 : 43) * dt;
       const landing = this.platforms.filter(p => crate.x >= p.x && crate.x <= p.x + p.w &&
-        crate.y <= p.y - 19 && crate.y + crate.vy * dt >= p.y - 19).sort((a, b) => a.y - b.y)[0];
-      if (landing) { crate.y = landing.y - 20; crate.vy = 0; crate.platform = landing.id; }
+        crate.y <= surfaceY(p, crate.x) - 19 && crate.y + crate.vy * dt >= surfaceY(p, crate.x) - 19)
+        .sort((a, b) => surfaceY(a, crate.x) - surfaceY(b, crate.x))[0];
+      if (landing) { crate.y = surfaceY(landing, crate.x) - 20; crate.vy = 0; crate.platform = landing.id; }
       else crate.y += crate.vy * dt;
       crate.life -= dt;
       const p = this.players.filter(p => p.health > 0 && Math.abs(p.x - crate.x) < 36 &&
@@ -393,7 +417,8 @@ export class Game {
         } else this.emit('block');
         return false;
       }
-      const impact = this.platforms.find(p => rock.x >= p.x && rock.x <= p.x + p.w && oldY <= p.y && rock.y >= p.y);
+      const impact = this.platforms.find(p => rock.x >= p.x && rock.x <= p.x + p.w &&
+        oldY <= surfaceY(p, rock.x) && rock.y >= surfaceY(p, rock.x));
       if (impact) this.effect('hit', rock.x, impact.y, '#ff9d63');
       return !impact && rock.y < HEIGHT + 60;
     });
