@@ -1,8 +1,15 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { ARENA_CHOICES, platformsAt, surfaceY } from '../site/arenas.js';
 import { arenaArt, gearArt } from '../site/card-art.js';
 import { DEFENSE, OFFENSE } from '../site/data.js';
+
+test('picker cards use the shared selected label without a browser tap tint', async () => {
+  const css = await readFile(new URL('../site/style.css', import.meta.url), 'utf8');
+  assert.match(css, /\.choice-card\s*\{[^}]*-webkit-tap-highlight-color:\s*transparent/);
+  assert.match(css, /\.choice-card\[aria-pressed="true"\]\s*>\s*span\s*\{\s*background:\s*var\(--player,\s*var\(--cyan\)\);\s*color:\s*#172235/);
+});
 
 test('every weapon and defense has a distinct, multicolor filled illustration', () => {
   const images = [...OFFENSE, ...DEFENSE].map(item => gearArt(item.id));
