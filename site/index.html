@@ -21,24 +21,27 @@
       </div>
     </header>
     <main>
-      <section id="setup" aria-labelledby="title">
+      <section id="home" aria-labelledby="home-title">
         <div class="intro">
-          <p class="kicker"><span></span> THE ONE-KEYBOARD FIGHT CLUB <span></span></p>
-          <h1 id="title">STICKMAN <em>DUO</em></h1>
-          <p class="subtitle">Two players. One keyboard. <strong>Best of three.</strong></p>
+          <h1 id="home-title" tabindex="-1">STICKMAN <em>DUO</em></h1>
+          <p class="subtitle">Choose how to play</p>
         </div>
-        <p class="touch-notice"><strong>Playing on a phone or tablet?</strong> Choose VS Computer or Play Online to use touch controls. Two players on one device still need a keyboard.</p>
-        <div class="section-label"><h2>BUILD YOUR FIGHTER</h2><span>01 / LOADOUT</span></div>
-        <div id="loadouts" class="loadouts"></div>
-        <div id="local-arena"></div>
-        <div class="start-row">
-          <span class="start-hint"><kbd>ENTER</kbd> to start</span>
-          <button id="start" class="primary" type="button">Enter the arena <span aria-hidden="true">↗</span></button>
-          <button id="play-online" class="plain" type="button">Play Online</button>
-          <button id="play-computer" class="plain" type="button">VS Computer</button>
+        <div class="mode-cards">
+          <button id="play-local" class="mode-card" type="button" data-mode="local">
+            <span class="mode-art" aria-hidden="true"></span><strong>2 Players · Same Device</strong>
+            <span class="keyboard-copy">Share one keyboard</span><span class="touch-copy">Keyboard required</span>
+          </button>
+          <button id="play-computer" class="mode-card" type="button" data-mode="computer">
+            <span class="mode-art" aria-hidden="true"></span><strong>VS Computer</strong><span>Pick a difficulty · Offline</span>
+          </button>
+          <button id="play-online" class="mode-card" type="button" data-mode="online">
+            <span class="mode-art" aria-hidden="true"></span><strong>Play Online</strong><span>Create or join a room</span>
+          </button>
         </div>
         <details class="guide">
-          <summary>Keyboard controls &amp; crate guide</summary>
+          <summary>How to play</summary>
+          <p class="play-tip">Watch for the flash. Defend just before a hit to parry, or dodge and strike while your opponent recovers.</p>
+          <p class="play-tip touch-copy">Drag on the left to move. Push up to jump, down to dodge, or flick sideways to dash. Use the buttons on the right to attack, defend, and use your super.</p>
           <div id="key-guide" class="key-guide"></div>
           <details id="pickup-guide">
             <summary>What’s in the falling crates?</summary>
@@ -46,11 +49,31 @@
           </details>
         </details>
       </section>
+      <section id="setup" aria-labelledby="title" hidden>
+        <div class="setup-heading">
+          <button id="setup-back" class="plain" type="button">← Home</button>
+          <h1 id="title" tabindex="-1">2 Players · Same Device</h1>
+          <div id="computer-options" hidden>
+            <label for="computer-difficulty">Difficulty</label>
+            <select id="computer-difficulty" class="plain">
+              <option value="easy">Easy</option>
+              <option value="normal" selected>Normal</option>
+              <option value="hard">Hard</option>
+              <option value="expert">Expert</option>
+            </select>
+          </div>
+        </div>
+        <div id="loadouts" class="loadouts">
+          <aside id="computer-info" class="loadout" hidden><h2>Computer opponent</h2><p>New to parrying? Try Easy on The Rooftop, which has no cliffs or meteors.</p><p>The computer chooses its own weapon and defense. No internet needed.</p></aside>
+        </div>
+        <div id="local-arena"></div>
+        <div class="start-row"><button id="start" class="primary" type="button">Start match</button></div>
+      </section>
       <section id="online" aria-labelledby="online-title" hidden>
-        <div class="battle-header"><button id="online-back" class="plain" type="button">← Local play</button></div>
+        <div class="battle-header"><button id="online-back" class="plain" type="button">← Home</button></div>
         <div class="intro">
           <p class="kicker"><span></span> TWO COMPUTERS · ONE ARENA <span></span></p>
-          <h1 id="online-title">ONLINE <em>DUEL</em></h1>
+          <h1 id="online-title" tabindex="-1">Play Online</h1>
           <p class="subtitle keyboard-copy">Invite one friend. Both players use <strong>WASD + F / G / H</strong>.</p>
           <p class="subtitle touch-copy">Invite one friend. Use the on-screen controls to play.</p>
         </div>
@@ -62,7 +85,6 @@
           <p id="room-status" class="room-status" role="status"></p>
           <div id="room-entry" class="online-entry">
             <button id="create-room" class="primary" type="button">Create room</button>
-            <button id="touch-computer" class="plain" type="button">VS Computer</button>
             <form id="join-room">
               <label for="room-input">ROOM CODE</label>
               <input id="room-input" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="ABCD" required>
@@ -143,23 +165,6 @@
     </main>
     <footer><span>STICKMAN DUO <b>✦</b> <span id="mode-tagline">ONE KEYBOARD, TWO FIGHTERS</span></span><span id="offline-status">OFFLINE SETUP…</span></footer>
   </div>
-  <dialog id="computer-settings" class="dialog" aria-labelledby="computer-title">
-    <form id="computer-form">
-      <h2 id="computer-title">VS Computer</h2>
-      <p>Fight a computer opponent with a random loadout. No internet needed.</p>
-      <label for="computer-difficulty">Difficulty</label>
-      <select id="computer-difficulty" class="plain">
-        <option value="easy">Easy</option>
-        <option value="normal" selected>Normal</option>
-        <option value="hard">Hard</option>
-        <option value="expert">Expert</option>
-      </select>
-      <div class="dialog-actions">
-        <button id="cancel-computer" class="plain" type="button">Cancel</button>
-        <button id="start-computer" class="primary" type="submit">Start match</button>
-      </div>
-    </form>
-  </dialog>
   <button id="reset-zoom" class="plain" type="button" hidden>Reset zoom</button>
   <script type="module" src="./main.js"></script>
 </body>

@@ -7,6 +7,7 @@ import { DEFAULT_ARENA } from './arenas.js';
 import { createArenaPicker, createLoadoutPicker, navigatePicker } from './picker.js';
 import { createTouchControls, preventTouchZoom, scrollRotatedMenu } from './touch.js';
 import { BOT_DIFFICULTIES, createBot } from './bot.js';
+import { gearArt } from './card-art.js';
 
 const $ = id => document.getElementById(id);
 const loadouts = [
@@ -18,11 +19,14 @@ const keyMarkup = (i, all = true) => KEY_GROUPS[i].map((keys, j) =>
   (all || j > 2) ? `<span class="key"><span>${keys.map(k => `<kbd>${k}</kbd>`).join('')}</span>${actions[j]}</span>` : '').join('');
 const playerLabel = i => `<strong class="player-label p${i + 1}"><span>P${i + 1}</span> PLAYER ${i + 1}</strong>`;
 
-$('loadouts').innerHTML = loadouts.map((p, i) => `
+for (const [mode, icons] of Object.entries({local: ['sword', 'saber'], computer: ['gauntlet', 'disc'], online: ['boomerang', 'cannon']})) {
+  $(`play-${mode}`).querySelector('.mode-art').innerHTML = icons.map(gearArt).join('');
+}
+$('loadouts').insertAdjacentHTML('afterbegin', loadouts.map((p, i) => `
   <article id="player-${i}" class="loadout p${i + 1}" style="--player:${p.color}">
     <header class="player-head">${playerLabel(i)}<span>${i ? 'ARROWS · , TO PICK' : 'WASD · F TO PICK'}</span></header>
     <div id="local-picker-${i}"></div>
-  </article>`).join('');
+  </article>`).join(''));
 $('key-guide').innerHTML = loadouts.map((_, i) => `<div>${playerLabel(i)}<div class="keys">${keyMarkup(i)}</div></div>`).join('');
 $('pickup-list').innerHTML = PICKUPS.map(type =>
   `<div><span style="color:${type.color}">${icon(type.icon)}</span><p><strong>${type.name}</strong><br>${type.description}</p></div>`).join('');
@@ -109,15 +113,16 @@ let game, lastTime = 0, accumulator = 0, paused = false, hud;
 let roundLabel = '';
 let online, nextSnapshot = 0, lastPhase, sounds = [];
 let computerMatch, bot;
+let mode = 'home';
 const networked = () => Boolean(online?.activeMatch);
 const guest = () => networked() && online.state?.slot === 1;
 const touchControls = $('touch-controls');
-const computerSettings = $('computer-settings');
 const computerDifficulty = $('computer-difficulty');
 let seenCombatTips = false;
 try {
   const stored = localStorage.getItem('stickman-duo-difficulty');
   if (Object.hasOwn(BOT_DIFFICULTIES, stored)) computerDifficulty.value = stored;
+  markLastMode(localStorage.getItem('stickman-duo-mode'));
   seenCombatTips = localStorage.getItem('stickman-duo-combat-tips') === 'seen';
 } catch {}
 const coarse = matchMedia('(pointer: coarse)');
@@ -162,8 +167,9 @@ function updateTouch() {
   touchControls.hidden = !on;
   $('touch-toolbar').hidden = !on;
   $('touch-pause').hidden = !on || !computerMatch;
-  $('touch-room').setAttribute('aria-label', computerMatch ? 'Back to menu' : 'Back to room');
-  $('touch-room').title = computerMatch ? 'Back to menu' : 'Back to room';
+  $('play-local').disabled = touchDevice;
+  $('touch-room').setAttribute('aria-label', computerMatch ? 'Back to loadout' : 'Back to room');
+  $('touch-room').title = computerMatch ? 'Back to loadout' : 'Back to room';
 }
 
 portraitPhone.addEventListener('change', () => {
@@ -202,6 +208,8 @@ function startBattle(selected = loadouts, computer = null) {
   roundLabel = '';
   accumulator = 0;
   clearInput();
+  if (!history.state?.match) history.pushState({mode, match: true}, '');
+  $('home').hidden = true;
   $('setup').hidden = true;
   $('online').hidden = true;
   $('battle').hidden = false;
@@ -249,8 +257,7 @@ function startBattle(selected = loadouts, computer = null) {
   }
 }
 
-function leaveBattle(toRoom = false) {
-  const wasComputer = Boolean(computerMatch);
+function leaveBattle() {
   computerMatch = null;
   bot = null;
   game = null;
@@ -258,11 +265,6 @@ function leaveBattle(toRoom = false) {
   $('battle').hidden = true;
   updateTouch();
   screen.orientation?.unlock?.();
-  $('setup').hidden = toRoom;
-  $('online').hidden = !toRoom;
-  if (wasComputer) updateLobby();
-  $(wasComputer ? toRoom ? 'touch-computer' : 'play-computer' : toRoom ? 'online-back' : 'start').focus({preventScroll: true});
-  window.scrollTo(0, 0);
 }
 
 function showOverlay(isMatchOver) {
@@ -351,7 +353,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-$('start').addEventListener('click', () => startBattle());
+$('start').addEventListener('click', startSelectedMode);
 $('back').addEventListener('click', backFromBattle);
 $('touch-room').addEventListener('click', backFromBattle);
 $('touch-pause').addEventListener('click', togglePause);
@@ -365,9 +367,9 @@ $('resume').addEventListener('click', () => {
 document.addEventListener('keydown', event => {
   const {code, repeat, target} = event;
   if (!game) {
-    if (computerSettings.open) return;
     if (!$('setup').hidden && !target.closest('input, select, summary, #local-arena')) {
       for (const [i, keys] of CONTROLS.entries()) {
+        if (i && mode === 'computer') break;
         const matches = {left: keys.left, right: keys.right, up: keys.jump, down: keys.down, pick: keys.attack};
         const intent = Object.keys(matches).find(action => matches[action] === code);
         if (!intent || (intent === 'pick' && repeat)) continue;
@@ -378,7 +380,7 @@ document.addEventListener('keydown', event => {
     }
     if (!$('setup').hidden && code === 'Enter' && !repeat && !target.closest('select, button, summary, a, input')) {
       event.preventDefault();
-      startBattle();
+      startSelectedMode();
     }
     return;
   }
@@ -439,12 +441,61 @@ function setRoomUrl(code) {
   return url;
 }
 
-function openOnline() {
-  $('setup').hidden = true;
-  $('online').hidden = false;
+function markLastMode(lastMode) {
+  for (const card of document.querySelectorAll('.mode-card')) {
+    card.classList.toggle('last-mode', card.dataset.mode === lastMode);
+  }
+}
+
+function showMode(next, focus = true) {
+  const previous = mode;
+  mode = next;
+  const computer = mode === 'computer';
+  $('home').hidden = mode !== 'home';
+  $('setup').hidden = !computer && mode !== 'local';
+  $('online').hidden = mode !== 'online';
+  $('player-1').hidden = computer;
+  $('player-0').querySelector('.player-label').lastChild.textContent = computer ? ' YOUR FIGHTER' : ' PLAYER 1';
+  $('computer-options').hidden = !computer;
+  $('computer-info').hidden = !computer;
+  updateSetupTitle();
   updateLobby();
   shell.scrollTop = 0;
   window.scrollTo(0, 0);
+  if (focus) {
+    const target = mode === 'home' ? $(`play-${previous}`) ?? $('home-title')
+      : mode === 'online' ? $('online-title') : $('title');
+    target.focus({preventScroll: true});
+  }
+}
+
+function selectMode(next, code) {
+  history.pushState({mode: next}, '', setRoomUrl(code));
+  try { localStorage.setItem('stickman-duo-mode', next); } catch {}
+  markLastMode(next);
+  showMode(next);
+}
+
+function updateSetupTitle() {
+  const difficulty = computerDifficulty.selectedOptions[0].textContent;
+  $('title').textContent = mode === 'computer' ? `VS Computer · ${difficulty}` : '2 Players · Same Device';
+}
+
+window.addEventListener('popstate', () => {
+  const next = history.state?.mode ?? 'home';
+  if (history.state?.match && !game) return history.back();
+  if (game) {
+    if (networked() && next === 'online') online.send('lobby');
+    leaveBattle();
+  }
+  if (next !== 'online' && online) closeRoom();
+  showMode(next);
+  const code = new URL(location.href).searchParams.get('room');
+  if (next === 'online' && !online && ROOM_CODE.test(code ?? '')) joinRoom(code);
+});
+
+function backHome() {
+  if (mode !== 'home') history.back();
 }
 
 function joinRoom(code, create = false, collisions = 0) {
@@ -453,7 +504,7 @@ function joinRoom(code, create = false, collisions = 0) {
     return;
   }
   if (!navigator.onLine) {
-    $('room-status').textContent = 'Online play needs internet. Local play still works offline.';
+    $('room-status').textContent = 'Online play needs internet. You can play VS Computer offline.';
     return;
   }
   online?.leave();
@@ -466,29 +517,26 @@ function joinRoom(code, create = false, collisions = 0) {
   updateLobby();
 }
 
-function closeRoom(goLocal = false) {
+function closeRoom() {
   online?.leave();
   online = null;
-  history.replaceState(null, '', setRoomUrl());
-  if (game) leaveBattle(!goLocal);
-  else if (goLocal) {
-    $('online').hidden = true;
-    $('setup').hidden = false;
-    $('play-online').focus({preventScroll: true});
-  }
+  history.replaceState(history.state, '', setRoomUrl());
   updateLobby();
 }
 
 function updateLobby() {
   const status = online?.status ?? 'idle';
   const showRoom = Boolean(online?.state && ['connected', 'reconnecting'].includes(status));
-  const {badge, tagline} = modeCopy(!$('online').hidden || networked(), showRoom ? online.code : null);
+  const {badge, tagline} = mode === 'home' ? {badge: '', tagline: 'CHOOSE HOW TO PLAY'}
+    : mode === 'computer' ? {badge: 'VS COMPUTER', tagline: 'ONE PLAYER, ONE COMPUTER'}
+    : modeCopy(mode === 'online', showRoom ? online.code : null);
+  $('mode-badge').parentElement.hidden = !badge;
   $('mode-badge').textContent = badge;
   $('mode-tagline').textContent = tagline;
+  $('online-title').textContent = showRoom ? `Online · Room ${online.code}` : 'Play Online';
   $('room-info').hidden = !showRoom;
   $('room-entry').hidden = showRoom;
   $('create-room').disabled = status === 'connecting';
-  $('touch-computer').disabled = status === 'connecting';
   if (!showRoom) {
     $('room-status').textContent = messageFor[status] ?? 'Could not open this room. Please try another.';
     return;
@@ -538,9 +586,8 @@ function showConnectionWait() {
 }
 
 function backFromBattle() {
-  if (!networked()) return leaveBattle(computerMatch?.fromOnline);
-  if (online.status === 'connected') online.send('lobby');
-  else closeRoom();
+  if (networked() && online.status === 'connected') online.send('lobby');
+  else history.back();
 }
 
 function onRoomChange(message) {
@@ -549,10 +596,10 @@ function onRoomChange(message) {
   const {state, status} = online;
   updateLobby();
   if (status === 'connected') {
-    history.replaceState(null, '', setRoomUrl(online.code));
+    history.replaceState(history.state, '', setRoomUrl(online.code));
     if (state.phase === 'lobby' && networked()) {
       online.setMatch(null);
-      leaveBattle(true);
+      if (game && history.state?.match) history.back();
     }
     if (state.phase === 'playing' && state.match !== online.activeMatch) {
       const selected = state.players.map(p => decodeLoadout(p?.loadout));
@@ -565,7 +612,7 @@ function onRoomChange(message) {
   if (!networked() || !game) return;
   if (!['connected', 'reconnecting'].includes(status)) {
     online.setMatch(null);
-    leaveBattle(true);
+    if (history.state?.match) history.back();
   } else if (!online.bothConnected) showConnectionWait();
   else if (!$('overlay').hidden && $('resume').hidden) {
     $('overlay').hidden = true;
@@ -573,22 +620,28 @@ function onRoomChange(message) {
   } else if (state.phase === 'finished') updateRematch();
 }
 
-$('play-online').addEventListener('click', openOnline);
-for (const id of ['play-computer', 'touch-computer']) $(id).addEventListener('click', () => computerSettings.showModal());
-$('cancel-computer').addEventListener('click', () => computerSettings.close());
-$('computer-form').addEventListener('submit', event => {
-  event.preventDefault();
-  computerSettings.close();
+function startSelectedMode() {
+  if (mode === 'local') return startBattle();
+  if (mode !== 'computer') return;
   const difficulty = computerDifficulty.value;
-  try { localStorage.setItem('stickman-duo-difficulty', difficulty); } catch {}
   const choose = items => items[Math.floor(Math.random() * items.length)];
   const opponent = {weapon: choose(OFFENSE), defense: choose(DEFENSE),
     color: choose(COLORS.filter(({value}) => value !== loadouts[0].color)).value};
-  const fromOnline = !$('online').hidden;
-  if (online) closeRoom();
-  startBattle([loadouts[0], opponent], {difficulty, fromOnline});
+  startBattle([loadouts[0], opponent], {difficulty});
+}
+for (const card of document.querySelectorAll('.mode-card')) {
+  card.addEventListener('click', () => selectMode(card.dataset.mode));
+}
+computerDifficulty.addEventListener('change', () => {
+  try { localStorage.setItem('stickman-duo-difficulty', computerDifficulty.value); } catch {}
+  updateSetupTitle();
 });
-$('online-back').addEventListener('click', () => closeRoom(true));
+$('setup-back').addEventListener('click', backHome);
+$('online-back').addEventListener('click', backHome);
+document.querySelector('.brand').addEventListener('click', event => {
+  event.preventDefault();
+  if (mode !== 'home') history.go(history.state?.match ? -2 : -1);
+});
 $('leave-room').addEventListener('click', () => closeRoom());
 $('create-room').addEventListener('click', () => joinRoom(randomCode(), true));
 $('join-room').addEventListener('submit', event => {
@@ -622,11 +675,12 @@ $('dismiss-install').addEventListener('click', () => {
   try { localStorage.setItem('stickman-duo-install-dismissed', '1'); } catch {}
 });
 updateTouch();
+history.replaceState({mode: 'home'}, '', setRoomUrl());
 if (ROOM_CODE.test(invited ?? '')) {
-  openOnline();
+  selectMode('online', invited);
   $('room-input').value = invited;
   joinRoom(invited);
-} else if (touchDevice) openOnline();
+} else showMode('home', false);
 requestAnimationFrame(frame);
 
 if ('serviceWorker' in navigator) {

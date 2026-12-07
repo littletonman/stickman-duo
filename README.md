@@ -1,6 +1,6 @@
 # Stickman Duo
 
-**Play:** [stickman.tianyuzhu.com](https://stickman.tianyuzhu.com/) on a computer with a keyboard.
+**Play:** [stickman.tianyuzhu.com](https://stickman.tianyuzhu.com/). Choose **2 Players · Same Device**, **VS Computer**, or **Play Online** before picking a fighter. Same-device play requires a keyboard; the other two modes support touch.
 
 A cartoon arena duel for two players on one laptop. No account, controller, or number pad needed. Pick an attack, a defensive item, and a color, then win two rounds to take the match.
 
@@ -21,7 +21,7 @@ Four more arenas add different terrain: walk the forest ramps in **Glowwood**, c
 
 ## Play against the computer
 
-Choose **VS Computer** from the loadout screen or the phone or tablet's Online Duel screen. Pick **Easy**, **Normal**, **Hard**, or **Expert**. The computer gets a random loadout, and your last difficulty is remembered on that browser. Use the Player 1 keyboard controls or the on-screen touch controls. Once the game shows Offline Ready, you can start a computer match without internet.
+Choose **VS Computer** from the home screen. Pick **Easy**, **Normal**, **Hard**, or **Expert** alongside your fighter and arena. The computer gets a random loadout, and your last difficulty is remembered on that browser. Use the Player 1 keyboard controls or the on-screen touch controls. Once the game shows Offline Ready, you can start a computer match without internet.
 
 Watch for the weapon flash: press **Defend** just before contact to parry and stun the attacker, or dodge through the hit. Punish missed attacks while your opponent recovers. Falling off the arena still ends the round immediately.
 
